@@ -1,0 +1,148 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string,mixed> $chart
+ */
+
+$render_person = static function (array $card): void {
+    ?>
+    <a class="ec-person-card ec-mode-<?= e($card['mode']) ?> ec-sex-<?= e($card['sex']) ?><?= $card['is_root'] ? ' is-root' : '' ?>" href="<?= e($card['url']) ?>">
+        <?php if ($card['photo_html'] !== '') : ?>
+            <span class="ec-person-photo-wrap"><?= $card['photo_html'] ?></span>
+        <?php endif ?>
+        <span class="ec-person-body">
+            <span class="ec-person-name"><?= e($card['name']) ?></span>
+            <?php foreach ($card['detail_rows'] as $detail_row) : ?>
+                <span class="ec-person-detail"><?= $detail_row ?></span>
+            <?php endforeach ?>
+        </span>
+    </a>
+    <?php
+};
+
+$render_ancestor_branches = null;
+$render_ancestor_branches = static function (array $branches) use (&$render_ancestor_branches, $render_person): void {
+    if ($branches === []) {
+        return;
+    }
+
+    ?>
+    <div class="ec-ancestor-branch-list">
+        <?php foreach ($branches as $branch) : ?>
+            <div class="ec-ancestor-branch">
+                <div class="ec-connector ec-connector-vertical"><span class="ec-junction-dot"></span></div>
+                <div class="ec-ancestor-parents">
+                    <?php foreach ($branch['parents'] as $parent_branch) : ?>
+                        <div class="ec-ancestor-parent">
+                            <?php $render_person($parent_branch['person']); ?>
+                            <?php $render_ancestor_branches($parent_branch['branches']); ?>
+                        </div>
+                    <?php endforeach ?>
+                </div>
+            </div>
+        <?php endforeach ?>
+    </div>
+    <?php
+};
+
+$render_descendant_families = null;
+$render_descendant_families = static function (array $families) use (&$render_descendant_families, $render_person): void {
+    if ($families === []) {
+        return;
+    }
+
+    ?>
+    <div class="ec-descendant-family-list">
+        <?php foreach ($families as $family) : ?>
+            <div class="ec-family-group">
+                <?php if (is_array($family['primary'] ?? null)) : ?>
+                    <div class="ec-family-people">
+                        <?php $render_person($family['primary']); ?>
+                        <?php foreach ($family['spouses'] as $spouse) : ?>
+                            <div class="ec-connector ec-connector-horizontal"><span class="ec-junction-dot"></span></div>
+                            <?php $render_person($spouse); ?>
+                        <?php endforeach ?>
+                    </div>
+                <?php endif ?>
+
+                <?php if ($family['children'] !== []) : ?>
+                    <div class="ec-family-to-children">
+                        <div class="ec-connector ec-connector-vertical"><span class="ec-junction-dot"></span></div>
+                        <div class="ec-children-list">
+                            <?php foreach ($family['children'] as $child) : ?>
+                                <div class="ec-child-branch">
+                                    <div class="ec-connector ec-connector-vertical"><span class="ec-junction-dot"></span></div>
+                                    <?php $render_person($child['person']); ?>
+                                    <?php $render_descendant_families($child['families']); ?>
+                                </div>
+                            <?php endforeach ?>
+                        </div>
+                    </div>
+                <?php endif ?>
+            </div>
+        <?php endforeach ?>
+    </div>
+    <?php
+};
+?>
+
+<div class="ec-hourglass-chart">
+    <div class="alert alert-secondary small py-2">
+        <?= e(Fisharebest\Webtrees\I18N::translate('Enhanced Hourglass is rendered by this module, so person-box, name, date, and photo settings are applied here instead of by a built-in webtrees chart.')) ?>
+    </div>
+
+    <?php if ($chart['ancestors'] !== []) : ?>
+        <section class="ec-hourglass-section ec-hourglass-ancestors">
+            <?php $render_ancestor_branches($chart['ancestors']); ?>
+        </section>
+    <?php endif ?>
+
+    <section class="ec-hourglass-root">
+        <div class="ec-root-layout">
+            <?php $render_person($chart['root']); ?>
+
+            <?php if ($chart['root_families'] !== []) : ?>
+                <div class="ec-root-family-columns">
+                    <?php foreach ($chart['root_families'] as $family) : ?>
+                        <div class="ec-root-family-unit">
+                            <div class="ec-root-couple-row">
+                                <div class="ec-connector ec-connector-horizontal"><span class="ec-junction-dot"></span></div>
+
+                                <?php if ($family['spouses'] !== []) : ?>
+                                    <div class="ec-root-spouses">
+                                        <?php foreach ($family['spouses'] as $spouse) : ?>
+                                            <div class="ec-root-spouse-pair">
+                                                <?php $render_person($spouse); ?>
+                                            </div>
+                                        <?php endforeach ?>
+                                    </div>
+                                <?php else : ?>
+                                    <div class="ec-root-family-junction">
+                                        <span class="ec-junction-dot"></span>
+                                    </div>
+                                <?php endif ?>
+                            </div>
+
+                            <?php if ($family['children'] !== []) : ?>
+                                <div class="ec-family-to-children">
+                                    <div class="ec-connector ec-connector-vertical"><span class="ec-junction-dot"></span></div>
+                                    <div class="ec-children-list">
+                                        <?php foreach ($family['children'] as $child) : ?>
+                                            <div class="ec-child-branch">
+                                                <div class="ec-connector ec-connector-vertical"><span class="ec-junction-dot"></span></div>
+                                                <?php $render_person($child['person']); ?>
+                                                <?php $render_descendant_families($child['families']); ?>
+                                            </div>
+                                        <?php endforeach ?>
+                                    </div>
+                                </div>
+                            <?php endif ?>
+                        </div>
+                    <?php endforeach ?>
+                </div>
+            <?php endif ?>
+        </div>
+    </section>
+</div>

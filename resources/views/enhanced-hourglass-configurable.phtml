@@ -1,0 +1,215 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string,mixed> $chart
+ */
+
+?>
+<div
+    class="<?= e(implode(' ', $chart['style']['wrapper_classes'])) ?>"
+    data-ec-menu-overlay-mode="portal"
+    <?= $chart['style']['style_attr'] !== '' ? ' style="' . e($chart['style']['style_attr']) . '"' : '' ?>
+>
+    <div class="d-flex wt-chart-hourglass ec-hourglass-configurable">
+        <?= $this->renderTemplate('enhanced-hourglass-configurable-root-families', ['families' => $chart['root_families']]) ?>
+
+        <div class="align-self-center ec-configurable-root-lane">
+            <?php foreach ($chart['siblings'] as $sibling) : ?>
+                <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $sibling]) ?>
+            <?php endforeach ?>
+
+            <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $chart['root']]) ?>
+
+            <?php foreach ($chart['root_families'] as $family) : ?>
+                <?php foreach ($family['spouses'] as $spouse) : ?>
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $spouse]) ?>
+                <?php endforeach ?>
+            <?php endforeach ?>
+        </div>
+
+        <?php if (is_array($chart['parents'])) : ?>
+            <?= $this->renderTemplate('enhanced-hourglass-configurable-parents', ['parents' => $chart['parents']]) ?>
+        <?php endif ?>
+    </div>
+
+    <div class="ec-person-actions-overlay" hidden aria-hidden="true"></div>
+</div>
+<script>
+(() => {
+  const currentScript = document.currentScript;
+  const block = currentScript?.previousElementSibling;
+  const wrapper = block instanceof HTMLElement ? block : null;
+
+  if (!wrapper || wrapper.dataset.ecMenusBound === '1') {
+    return;
+  }
+
+  wrapper.dataset.ecMenusBound = '1';
+
+  const overlay = wrapper.querySelector('.ec-person-actions-overlay');
+  if (!(overlay instanceof HTMLElement)) {
+    return;
+  }
+
+  let openTrigger = null;
+  let openMenu = null;
+
+  const closeMenu = () => {
+    if (openTrigger instanceof HTMLElement) {
+      openTrigger.classList.remove('ec-menu-open');
+      openTrigger.setAttribute('aria-expanded', 'false');
+    }
+
+    overlay.hidden = true;
+    overlay.setAttribute('aria-hidden', 'true');
+    overlay.replaceChildren();
+    overlay.classList.remove('is-open');
+    openTrigger = null;
+    openMenu = null;
+  };
+
+  const positionMenu = () => {
+    if (!(openTrigger instanceof HTMLElement) || !(openMenu instanceof HTMLElement)) {
+      return;
+    }
+
+    const triggerRect = openTrigger.getBoundingClientRect();
+    const viewportPadding = 8;
+    const menuGap = 6;
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const availableBelow = Math.max(120, viewportHeight - triggerRect.bottom - viewportPadding - menuGap);
+    const availableAbove = Math.max(120, triggerRect.top - viewportPadding - menuGap);
+    const preferBelow = availableBelow >= 220 || availableBelow >= availableAbove;
+    const maxHeight = preferBelow ? availableBelow : availableAbove;
+    const preferredLeft = triggerRect.right - openMenu.offsetWidth;
+    const fallbackLeft = triggerRect.left;
+
+    openMenu.style.maxHeight = `${maxHeight}px`;
+
+    let left = preferredLeft;
+    let top = preferBelow ? triggerRect.bottom + menuGap : triggerRect.top - openMenu.offsetHeight - menuGap;
+
+    if (left < viewportPadding) {
+      left = fallbackLeft;
+    }
+
+    left = Math.max(viewportPadding, Math.min(left, viewportWidth - openMenu.offsetWidth - viewportPadding));
+
+    if (preferBelow) {
+      top = Math.min(top, viewportHeight - openMenu.offsetHeight - viewportPadding);
+    } else {
+      top = Math.max(viewportPadding, top);
+    }
+
+    openMenu.style.left = `${left}px`;
+    openMenu.style.top = `${top}px`;
+  };
+
+  const openFromTrigger = (trigger) => {
+    const template = trigger.parentElement?.querySelector('.ec-person-actions-template');
+
+    if (!(template instanceof HTMLElement)) {
+      closeMenu();
+      return;
+    }
+
+    if (openTrigger === trigger) {
+      closeMenu();
+      return;
+    }
+
+    closeMenu();
+
+    const menu = template.cloneNode(true);
+
+    if (!(menu instanceof HTMLElement)) {
+      return;
+    }
+
+    menu.hidden = false;
+    menu.classList.add('show', 'ec-person-actions-overlay-menu');
+    menu.removeAttribute('hidden');
+    menu.dataset.ecMenuForXref = trigger.parentElement?.getAttribute('data-ec-person-xref') ?? '';
+    overlay.replaceChildren(menu);
+    overlay.hidden = false;
+    overlay.setAttribute('aria-hidden', 'false');
+    overlay.classList.add('is-open');
+    trigger.classList.add('ec-menu-open');
+    trigger.setAttribute('aria-expanded', 'true');
+    openTrigger = trigger;
+    openMenu = menu;
+    positionMenu();
+  };
+
+  wrapper.addEventListener('click', (event) => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    const hourglassArrow = target.closest('.hourglass-arrow[data-wt-chart-xref]');
+
+    if (hourglassArrow instanceof HTMLElement && wrapper.contains(hourglassArrow)) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      if (window.jQuery) {
+        const expansionSlot = hourglassArrow.parentElement;
+
+        window.jQuery(expansionSlot).load(hourglassArrow.dataset.wtChartXref);
+      }
+
+      return;
+    }
+
+    const trigger = target.closest('.ec-person-actions-trigger');
+
+    if (trigger instanceof HTMLElement && wrapper.contains(trigger)) {
+      event.preventDefault();
+      event.stopPropagation();
+      openFromTrigger(trigger);
+      return;
+    }
+
+    if (openMenu instanceof HTMLElement && openMenu.contains(target)) {
+      return;
+    }
+
+    closeMenu();
+  });
+
+  wrapper.addEventListener('scroll', () => {
+    positionMenu();
+  }, { passive: true });
+
+  window.addEventListener('resize', positionMenu, { passive: true });
+  window.addEventListener('scroll', positionMenu, { passive: true });
+  document.addEventListener('pointerdown', (event) => {
+    const target = event.target;
+
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    if (openMenu instanceof HTMLElement && openMenu.contains(target)) {
+      return;
+    }
+
+    if (target.closest('.ec-person-actions-trigger') instanceof Element && wrapper.contains(target)) {
+      return;
+    }
+
+    closeMenu();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      closeMenu();
+    }
+  });
+})();
+</script>

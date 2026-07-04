@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<int,array<string,mixed>> $families
+ */
+
+$show_family_labels = count($families) > 1;
+
+?>
+<div class="align-self-center ec-configurable-root-families">
+    <?php foreach ($families as $family) : ?>
+        <?php if (($family['children'] ?? []) !== []) : ?>
+            <div class="ec-configurable-root-family-group">
+                <?php if ($show_family_labels) : ?>
+                    <?php
+                    $spouse_name = is_array($family['spouses'][0] ?? null)
+                        ? (string) ($family['spouses'][0]['name'] ?? '')
+                        : '';
+                    $group_label = $spouse_name !== ''
+                        ? Fisharebest\Webtrees\I18N::translate('Children with %s', $spouse_name)
+                        : Fisharebest\Webtrees\I18N::translate('Children in family');
+                    ?>
+                    <div class="ec-configurable-root-family-label small text-body-secondary">
+                        <?= e($group_label) ?>
+                    </div>
+                <?php endif ?>
+                <?= $this->renderTemplate('enhanced-hourglass-configurable-children', ['children' => $family['children']]) ?>
+            </div>
+        <?php endif ?>
+    <?php endforeach ?>
+</div>

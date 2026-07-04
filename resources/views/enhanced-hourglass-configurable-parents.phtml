@@ -1,0 +1,63 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string,mixed> $parents
+ */
+
+$rows = [];
+
+if (is_array($parents['husband'] ?? null)) {
+    $rows[] = [
+        'connector_class' => 'wt-chart-horizontal-first-parent',
+        'card'            => $parents['husband'],
+        'ancestor_branch' => $parents['husband_parents'] ?? null,
+        'has_more'        => (bool) ($parents['has_more_husband'] ?? false),
+        'next_family_xref'=> $parents['husband_parent_family_xref'] ?? null,
+    ];
+}
+
+if (is_array($parents['wife'] ?? null)) {
+    $rows[] = [
+        'connector_class' => $rows === [] ? 'wt-chart-horizontal-first-parent' : 'wt-chart-horizontal-last-parent',
+        'card'            => $parents['wife'],
+        'ancestor_branch' => $parents['wife_parents'] ?? null,
+        'has_more'        => (bool) ($parents['has_more_wife'] ?? false),
+        'next_family_xref'=> $parents['wife_parent_family_xref'] ?? null,
+    ];
+}
+
+?>
+<div class="d-flex">
+    <div class="wt-chart-horizontal-spacer">
+        <div class="wt-chart-horizontal-line"></div>
+    </div>
+
+    <div class="align-self-center">
+        <?php foreach ($rows as $index => $row) : ?>
+            <div class="d-flex<?= count($rows) === 1 ? ' ec-configurable-single-parent-row' : '' ?>">
+                <div class="wt-chart-horizontal-spacer">
+                    <div class="<?= e(count($rows) === 1 ? 'wt-chart-horizontal-line' : $row['connector_class']) ?>"></div>
+                </div>
+
+                <div class="align-self-center">
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $row['card']]) ?>
+                </div>
+
+                <?php if (is_array($row['ancestor_branch'])) : ?>
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-parents', ['parents' => $row['ancestor_branch']]) ?>
+                <?php elseif ($row['has_more'] && is_string($row['next_family_xref']) && $row['next_family_xref'] !== '') : ?>
+                    <div class="align-self-center">
+                        <div
+                            class="hourglass-arrow"
+                            data-wt-chart-xref="<?= e(route('module', ['module' => $this->name(), 'action' => 'Ancestors', 'xref' => $row['next_family_xref'], 'tree' => $row['card']['tree_name'], 'block_id' => $row['card']['block_id']])) ?>"
+                        >
+                            <?= view('icons/arrow-right') ?>
+                        </div>
+                    </div>
+                <?php endif ?>
+            </div>
+        <?php endforeach ?>
+    </div>
+</div>

@@ -1,0 +1,209 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\I18N;
+
+/**
+ * @var int $block_id
+ * @var Individual|null $individual
+ * @var array<string,mixed> $chart_data
+ * @var array<int,string> $ignored_options
+ * @var bool $show_diagnostics
+ * @var array<string,mixed> $compatibility
+ * @var bool $show_compatibility
+ */
+
+?>
+
+<div class="wt-enhanced-charts-block">
+    <?php if (($chart_data['custom_html'] ?? '') !== '') : ?>
+        <style>
+            <?= file_get_contents(__DIR__ . '/../css/enhanced-charts.css') ?>
+        </style>
+    <?php endif ?>
+
+    <?php if ($show_compatibility && $show_diagnostics) : ?>
+        <div class="alert alert-warning small py-2">
+            <div><strong><?= e(I18N::translate('Development compatibility warning')) ?></strong></div>
+            <div><?= e($compatibility['message']) ?></div>
+        </div>
+    <?php endif ?>
+
+    <?php if ($show_diagnostics && $individual instanceof Individual) : ?>
+        <div class="mb-3">
+            <div>
+                <strong><?= $individual->fullName() ?></strong>
+                <?php if ($individual->lifespan() !== '') : ?>
+                    <span class="text-body-secondary"><?= $individual->lifespan() ?></span>
+                <?php endif ?>
+            </div>
+        </div>
+    <?php endif ?>
+
+    <?php if ($show_diagnostics && $chart_data['limitations'] !== []) : ?>
+        <div class="alert alert-info small py-2">
+            <div><strong><?= e(I18N::translate('Current version notes')) ?></strong></div>
+            <?php foreach ($chart_data['limitations'] as $line) : ?>
+                <div><?= e($line) ?></div>
+            <?php endforeach ?>
+        </div>
+    <?php endif ?>
+
+    <?php if ($show_diagnostics && $ignored_options !== []) : ?>
+        <div class="alert alert-warning small py-2">
+            <?= e(($chart_data['diagnostics']['delegated_to_builtin_route'] ?? false)
+                ? I18N::translate('These saved settings are currently documented but not applied by the selected built-in chart:')
+                : I18N::translate('These saved settings are currently documented but not applied by the selected module-side chart path:')) ?>
+            <?= e(implode(', ', $ignored_options)) ?>
+        </div>
+    <?php endif ?>
+
+    <?php if (($chart_data['custom_html'] ?? '') !== '') : ?>
+        <div class="mb-3">
+            <?= $chart_data['custom_html'] ?>
+        </div>
+    <?php elseif ($chart_data['chart_url'] !== '') : ?>
+        <div class="mb-3">
+            <div id="enhanced-chart-block-<?= e((string) $block_id) ?>" data-wt-ajax-url="<?= e($chart_data['chart_url']) ?>">
+                <?= view('icons/spinner') ?>
+            </div>
+        </div>
+    <?php else : ?>
+        <div class="alert alert-danger py-2">
+            <?= e(I18N::translate('The selected built-in chart module is not currently available.')) ?>
+        </div>
+    <?php endif ?>
+
+    <div class="d-flex flex-wrap gap-2">
+        <?php if ($chart_data['full_chart'] !== '') : ?>
+            <a class="btn btn-primary btn-sm" href="<?= e($chart_data['full_chart']) ?>">
+                <?= e(I18N::translate('Open full chart')) ?>
+            </a>
+        <?php endif ?>
+        <?php if ($individual instanceof Individual) : ?>
+            <a class="btn btn-outline-secondary btn-sm" href="<?= e($individual->url()) ?>">
+                <?= e(I18N::translate('Open individual')) ?>
+            </a>
+        <?php endif ?>
+    </div>
+
+    <?php if ($show_diagnostics) : ?>
+        <details class="mt-3 small">
+            <summary><?= e(I18N::translate('Developer diagnostics')) ?></summary>
+            <div class="mt-2">
+                <div><strong><?= e(I18N::translate('Block ID')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['block_id']) ?></div>
+                <div><strong><?= e(I18N::translate('Saved root_xref raw value')) ?>:</strong> <?= e($chart_data['diagnostics']['saved_root_xref_raw']) ?></div>
+                <div><strong><?= e(I18N::translate('Resolved root_xref')) ?>:</strong> <?= e($chart_data['diagnostics']['resolved_root_xref']) ?></div>
+                <div><strong><?= e(I18N::translate('Resolved individual xref')) ?>:</strong> <?= e($chart_data['diagnostics']['resolved_individual_xref']) ?></div>
+                <div><strong><?= e(I18N::translate('Resolved individual')) ?>:</strong> <?= e($chart_data['diagnostics']['resolved_individual_name']) ?></div>
+                <div><strong><?= e(I18N::translate('Chart type')) ?>:</strong> <?= e($chart_data['diagnostics']['chart_type']) ?></div>
+                <?php if (isset($chart_data['diagnostics']['renderer_path'])) : ?>
+                    <div><strong><?= e(I18N::translate('Renderer path')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['renderer_path']) ?></div>
+                <?php endif ?>
+                <?php if (array_key_exists('delegated_to_builtin_route', $chart_data['diagnostics'])) : ?>
+                    <div><strong><?= e(I18N::translate('Delegated to built-in route')) ?>:</strong> <?= ($chart_data['diagnostics']['delegated_to_builtin_route'] ?? false) ? e(I18N::translate('Yes')) : e(I18N::translate('No')) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['built_in_baseline']) && is_array($chart_data['diagnostics']['built_in_baseline'])) : ?>
+                    <div><strong><?= e(I18N::translate('Built-in baseline')) ?>:</strong> <?= e(implode('; ', $chart_data['diagnostics']['built_in_baseline'])) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['style_variables']) && is_array($chart_data['diagnostics']['style_variables'])) : ?>
+                    <div><strong><?= e(I18N::translate('Style variables')) ?>:</strong> <?= e(json_encode($chart_data['diagnostics']['style_variables'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['resolved_background_modes']) && is_array($chart_data['diagnostics']['resolved_background_modes'])) : ?>
+                    <div><strong><?= e(I18N::translate('Resolved background modes')) ?>:</strong> <?= e(json_encode($chart_data['diagnostics']['resolved_background_modes'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['wrapper_style_attr'])) : ?>
+                    <div><strong><?= e(I18N::translate('Wrapper style attribute')) ?>:</strong> <code><?= e((string) $chart_data['diagnostics']['wrapper_style_attr']) ?></code></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['wrapper_class_names']) && is_array($chart_data['diagnostics']['wrapper_class_names'])) : ?>
+                    <div><strong><?= e(I18N::translate('Wrapper CSS classes')) ?>:</strong> <?= e(implode(' ', $chart_data['diagnostics']['wrapper_class_names'])) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['card_class_names']) && is_array($chart_data['diagnostics']['card_class_names'])) : ?>
+                    <div><strong><?= e(I18N::translate('Main card CSS classes used')) ?>:</strong> <?= e(implode(' ', $chart_data['diagnostics']['card_class_names'])) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['connector_class_names']) && is_array($chart_data['diagnostics']['connector_class_names'])) : ?>
+                    <div><strong><?= e(I18N::translate('Connector CSS classes used')) ?>:</strong> <?= e(implode(' ', $chart_data['diagnostics']['connector_class_names'])) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['action_menu_overlay_mode'])) : ?>
+                    <div><strong><?= e(I18N::translate('Action menu overlay mode')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['action_menu_overlay_mode']) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['action_menu_overlay_class'])) : ?>
+                    <div><strong><?= e(I18N::translate('Action menu overlay class')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['action_menu_overlay_class']) ?></div>
+                <?php endif ?>
+                <?php if (array_key_exists('old_in_card_menu_disabled', $chart_data['diagnostics'])) : ?>
+                    <div><strong><?= e(I18N::translate('Old in-card dropdown disabled')) ?>:</strong> <?= ($chart_data['diagnostics']['old_in_card_menu_disabled'] ?? false) ? e(I18N::translate('Yes')) : e(I18N::translate('No')) ?></div>
+                <?php endif ?>
+                <?php if (isset($chart_data['diagnostics']['root_card_category_classes']) && is_array($chart_data['diagnostics']['root_card_category_classes'])) : ?>
+                    <div><strong><?= e(I18N::translate('Root card category classes')) ?>:</strong> <?= e(implode(' ', $chart_data['diagnostics']['root_card_category_classes'])) ?></div>
+                <?php endif ?>
+                <?php if (array_key_exists('custom_styling_active', $chart_data['diagnostics'])) : ?>
+                    <div><strong><?= e(I18N::translate('Custom styling mode active')) ?>:</strong> <?= ($chart_data['diagnostics']['custom_styling_active'] ?? false) ? e(I18N::translate('Yes')) : e(I18N::translate('No')) ?></div>
+                <?php endif ?>
+                <div><strong><?= e(I18N::translate('Parameter mapping')) ?>:</strong> <?= e(implode('; ', $chart_data['diagnostics']['parameter_map'])) ?></div>
+                <div><strong><?= e(I18N::translate('Embedded chart URL')) ?>:</strong> <code><?= e($chart_data['diagnostics']['chart_url']) ?></code></div>
+                <div><strong><?= e(I18N::translate('Full chart URL')) ?>:</strong> <code><?= e($chart_data['diagnostics']['full_chart_url']) ?></code></div>
+                <div class="mt-2"><strong><?= e(I18N::translate('Chart parameters')) ?></strong></div>
+                <pre class="mb-2"><?= e(json_encode($chart_data['diagnostics']['chart_parameters'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+                <?php if (isset($chart_data['diagnostics']['rendered_individuals'])) : ?>
+                    <div><strong><?= e(I18N::translate('Individuals rendered')) ?>:</strong> <?= e(implode(', ', $chart_data['diagnostics']['rendered_individuals'])) ?></div>
+                    <div><strong><?= e(I18N::translate('Families rendered')) ?>:</strong> <?= e(implode(', ', $chart_data['diagnostics']['rendered_families'])) ?></div>
+                    <?php if (isset($chart_data['diagnostics']['sibling_xrefs_included']) && is_array($chart_data['diagnostics']['sibling_xrefs_included'])) : ?>
+                        <div><strong><?= e(I18N::translate('Sibling xrefs included')) ?>:</strong> <?= e($chart_data['diagnostics']['sibling_xrefs_included'] !== [] ? implode(', ', $chart_data['diagnostics']['sibling_xrefs_included']) : '-') ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('sibling_count', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Sibling count')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['sibling_count']) ?></div>
+                    <?php endif ?>
+                    <?php if (isset($chart_data['diagnostics']['sibling_parent_family_xrefs']) && is_array($chart_data['diagnostics']['sibling_parent_family_xrefs'])) : ?>
+                        <div><strong><?= e(I18N::translate('Sibling parent-family xrefs')) ?>:</strong> <?= e($chart_data['diagnostics']['sibling_parent_family_xrefs'] !== [] ? implode(', ', $chart_data['diagnostics']['sibling_parent_family_xrefs']) : '-') ?></div>
+                    <?php endif ?>
+                    <?php if (isset($chart_data['diagnostics']['sibling_reason'])) : ?>
+                        <div><strong><?= e(I18N::translate('Sibling inclusion result')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['sibling_reason']) ?></div>
+                    <?php endif ?>
+                    <?php if (isset($chart_data['diagnostics']['single_parent_families']) && is_array($chart_data['diagnostics']['single_parent_families'])) : ?>
+                        <div><strong><?= e(I18N::translate('Single-parent families')) ?>:</strong> <?= e(($chart_data['diagnostics']['single_parent_families'] ?? []) !== [] ? json_encode($chart_data['diagnostics']['single_parent_families'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) : '[]') ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('descendants_rendered_count', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Descendants rendered count')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['descendants_rendered_count']) ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('descendants_rendered_depth', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Descendants rendered depth')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['descendants_rendered_depth']) ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('root_family_count', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Root family count')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['root_family_count']) ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('family_unit_count', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Family/couple units rendered')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['family_unit_count']) ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('connector_count', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Connector count')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['connector_count']) ?></div>
+                    <?php endif ?>
+                    <div><strong><?= e(I18N::translate('Visual person cards rendered')) ?>:</strong> <?= e((string) ($chart_data['diagnostics']['visual_card_count'] ?? 0)) ?></div>
+                    <div><strong><?= e(I18N::translate('Root visual card count')) ?>:</strong> <?= e((string) ($chart_data['diagnostics']['root_visual_card_count'] ?? 0)) ?></div>
+                    <div><strong><?= e(I18N::translate('Root appears once visually')) ?>:</strong> <?= e(($chart_data['diagnostics']['root_appears_once_visually'] ?? false) ? I18N::translate('Yes') : I18N::translate('No')) ?></div>
+                    <div><strong><?= e(I18N::translate('Duplicate visual cards by xref')) ?>:</strong>
+                        <?= e(($chart_data['diagnostics']['duplicate_visual_cards'] ?? []) !== [] ? json_encode($chart_data['diagnostics']['duplicate_visual_cards'], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) : '{}') ?>
+                    </div>
+                    <div><strong><?= e(I18N::translate('Private/unavailable records skipped')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['private_or_unavailable_skipped']) ?></div>
+                    <?php if (array_key_exists('loops_avoided', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Loops avoided')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['loops_avoided']) ?></div>
+                    <?php endif ?>
+                    <?php if (array_key_exists('duplicates_avoided', $chart_data['diagnostics'])) : ?>
+                        <div><strong><?= e(I18N::translate('Duplicates avoided')) ?>:</strong> <?= e((string) $chart_data['diagnostics']['duplicates_avoided']) ?></div>
+                    <?php endif ?>
+                <?php endif ?>
+                <div><strong><?= e(I18N::translate('Saved block settings')) ?></strong></div>
+                <pre><?= e(json_encode($chart_data['diagnostics']['saved_settings'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+                <?php if (is_array($chart_data['diagnostics']['save_diagnostics'] ?? null)) : ?>
+                    <div class="mt-2"><strong><?= e(I18N::translate('Last save raw POST payload')) ?></strong></div>
+                    <pre class="mb-2"><?= e(json_encode($chart_data['diagnostics']['save_diagnostics']['raw_post_payload'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+                    <div><strong><?= e(I18N::translate('Last save normalized settings')) ?></strong></div>
+                    <pre class="mb-2"><?= e(json_encode($chart_data['diagnostics']['save_diagnostics']['normalized_settings'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+                    <div><strong><?= e(I18N::translate('Last save final block_setting rows')) ?></strong></div>
+                    <pre><?= e(json_encode($chart_data['diagnostics']['save_diagnostics']['final_rows'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+                <?php endif ?>
+            </div>
+        </details>
+    <?php endif ?>
+</div>

@@ -1,0 +1,536 @@
+<?php
+
+declare(strict_types=1);
+
+use Fisharebest\Webtrees\I18N;
+use Fisharebest\Webtrees\Individual;
+use Fisharebest\Webtrees\Tree;
+
+/**
+ * @var array<string,string> $chart_options
+ * @var array<string,string> $chart_heading_options
+ * @var array<string,string> $settings
+ * @var array<string,string> $default_settings
+ * @var Individual|null $individual
+ * @var Tree $tree
+ * @var array<string,array<int,string>> $support_matrix
+ * @var array<string,array<int,string>> $support_notes
+ * @var array<string,string> $ancestor_options
+ * @var array<string,string> $descendant_options
+ * @var array<string,string> $boolean_options
+ * @var array<string,string> $person_box_options
+ * @var array<string,string> $name_display_options
+ * @var array<string,string> $date_display_options
+ * @var array<string,string> $photo_display_options
+ * @var array<string,string> $show_person_actions_options
+ * @var array<string,string> $show_xref_options
+ * @var array<string,string> $text_alignment_options
+ * @var array<string,string> $card_vertical_alignment_options
+ * @var array<string,string> $card_size_options
+ * @var array<string,string> $font_size_options
+ * @var array<string,string> $male_card_background_options
+ * @var array<string,string> $female_card_background_options
+ * @var array<string,string> $unknown_card_background_options
+ * @var array<string,string> $root_card_background_options
+ * @var array<string,string> $border_colour_options
+ * @var array<string,string> $border_thickness_options
+ * @var array<string,string> $connector_colour_options
+ * @var array<string,string> $connector_thickness_options
+ * @var array<string,string> $developer_options
+ * @var int $block_id
+ * @var array<string,string> $raw_settings
+ * @var string $resolved_root_xref
+ * @var Individual|null $resolved_individual
+ * @var array<string,mixed>|null $save_diagnostics
+ * @var array<string,mixed> $compatibility
+ */
+
+$developer_mode_enabled = ($settings['developer_mode'] ?? '0') === '1';
+
+$field_labels = [
+    'ancestor_generations'   => I18N::translate('Ancestor generations'),
+    'descendant_generations' => I18N::translate('Descendant generations'),
+    'include_spouses'        => I18N::translate('Include spouses'),
+    'include_siblings'       => I18N::translate('Include siblings'),
+    'person_box_mode'        => I18N::translate('Person-box display mode'),
+    'name_display'           => I18N::translate('Name display'),
+    'date_display'           => I18N::translate('Date display'),
+    'photo_display'          => I18N::translate('Photo display'),
+    'show_person_actions'    => I18N::translate('Person actions'),
+    'show_xref'              => I18N::translate('Show record ID'),
+    'text_alignment'         => I18N::translate('Text alignment'),
+    'card_vertical_alignment'=> I18N::translate('Card vertical alignment'),
+    'card_size'              => I18N::translate('Card size'),
+    'font_size'              => I18N::translate('Font size'),
+    'male_card_background'   => I18N::translate('Male card background'),
+    'male_card_background_custom' => I18N::translate('Custom male card background'),
+    'female_card_background' => I18N::translate('Female card background'),
+    'female_card_background_custom' => I18N::translate('Custom female card background'),
+    'unknown_card_background'=> I18N::translate('Unknown/other card background'),
+    'unknown_card_background_custom' => I18N::translate('Custom unknown/other card background'),
+    'root_card_background'   => I18N::translate('Root card background'),
+    'root_card_background_custom' => I18N::translate('Custom root card background'),
+    'border_colour'          => I18N::translate('Border colour'),
+    'border_colour_custom'   => I18N::translate('Custom border colour'),
+    'border_thickness'       => I18N::translate('Border thickness'),
+    'connector_colour'       => I18N::translate('Connector colour'),
+    'connector_colour_custom'=> I18N::translate('Custom connector colour'),
+    'connector_thickness'    => I18N::translate('Connector thickness'),
+];
+
+$color_picker_value = static function (string $value): string {
+    if (preg_match('/^#([0-9a-fA-F]{3})$/', $value, $matches) === 1) {
+        return '#' . strtolower(
+            $matches[1][0] . $matches[1][0]
+            . $matches[1][1] . $matches[1][1]
+            . $matches[1][2] . $matches[1][2]
+        );
+    }
+
+    if (preg_match('/^#([0-9a-fA-F]{6})$/', $value) === 1) {
+        return strtolower($value);
+    }
+
+    return '#ffffff';
+};
+
+$custom_colour_help = I18N::translate('Custom colours only apply when the corresponding dropdown is set to Custom. The colour box uses a visual picker and stores a validated hex value.');
+
+$custom_colour_info_icon = static fn () => '<span class="ms-1 d-inline-flex align-items-center text-body-secondary" title="' . e($custom_colour_help) . '" aria-label="' . e($custom_colour_help) . '">' . view('icons/information') . '</span>';
+
+$render_color_inputs = static function (string $name, string $value, string $placeholder) use ($color_picker_value): string {
+    return
+        '<div class="input-group mt-2">'
+        . '<input type="color" class="form-control form-control-color flex-shrink-0" value="' . e($color_picker_value($value)) . '" data-color-sync="' . e($name) . '" aria-label="' . e($name) . '">'
+        . '<input type="text" class="form-control" name="' . e($name) . '" value="' . e($value) . '" placeholder="' . e($placeholder) . '" data-color-text="' . e($name) . '">'
+        . '</div>';
+};
+
+?>
+
+<?php if ($developer_mode_enabled && !($compatibility['supported'] ?? true) && ($compatibility['show_warning'] ?? false)) : ?>
+    <div class="alert alert-warning small">
+        <div><strong><?= I18N::translate('Development compatibility warning') ?></strong></div>
+        <div><?= e($compatibility['message']) ?></div>
+    </div>
+<?php endif ?>
+
+<div class="sticky-top pt-2 pb-2 mb-3" style="z-index: 10;">
+    <div class="d-flex justify-content-end">
+        <div class="rounded border bg-body shadow-sm px-2 py-2 d-flex gap-2">
+            <button
+                type="button"
+                class="btn btn-outline-secondary btn-sm"
+                data-enhanced-reset-defaults
+            >
+                <?= e(I18N::translate('Reset to defaults')) ?>
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm">
+                <?= e(I18N::translate('Save')) ?>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <label class="col-sm-3 col-form-label" for="chart-type"><?= I18N::translate('Chart type') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'chart_type', 'id' => 'chart-type', 'selected' => $settings['chart_type'], 'options' => $chart_options]) ?>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <label class="col-sm-3 col-form-label" for="chart-heading"><?= I18N::translate('Chart heading') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'chart_heading', 'id' => 'chart-heading', 'selected' => $settings['chart_heading'], 'options' => $chart_heading_options]) ?>
+    </div>
+</div>
+
+<div class="row mb-3">
+    <label class="col-sm-3 col-form-label" for="root-xref"><?= I18N::translate('Root individual') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select-individual', ['name' => 'root_xref', 'id' => 'root-xref', 'individual' => $individual, 'tree' => $tree, 'required' => true]) ?>
+        <input type="hidden" name="resolved_root_xref" value="<?= e($resolved_root_xref) ?>">
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="ancestor_generations">
+    <label class="col-sm-3 col-form-label" for="ancestor-generations">
+        <?= I18N::translate('Ancestor generations') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Includes the root person. For example, 4 shows the root plus 3 ancestor generations.')) ?>"
+            aria-label="<?= e(I18N::translate('Includes the root person. For example, 4 shows the root plus 3 ancestor generations.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'ancestor_generations', 'id' => 'ancestor-generations', 'selected' => $settings['ancestor_generations'], 'options' => $ancestor_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="descendant_generations">
+    <label class="col-sm-3 col-form-label" for="descendant-generations">
+        <?= I18N::translate('Descendant generations') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Counts descendant generations below the root person.')) ?>"
+            aria-label="<?= e(I18N::translate('Counts descendant generations below the root person.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'descendant_generations', 'id' => 'descendant-generations', 'selected' => $settings['descendant_generations'], 'options' => $descendant_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="include_spouses">
+    <label class="col-sm-3 col-form-label" for="include-spouses">
+        <?= I18N::translate('Include spouses') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Shows optional spouse cards for the root person. Ancestor parent pairs still appear because the ancestor side is built from family pairs. Deeper descendant spouse cards are not shown.')) ?>"
+            aria-label="<?= e(I18N::translate('Shows optional spouse cards for the root person. Ancestor parent pairs still appear because the ancestor side is built from family pairs. Deeper descendant spouse cards are not shown.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'include_spouses', 'id' => 'include-spouses', 'selected' => $settings['include_spouses'], 'options' => $boolean_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="include_siblings">
+    <label class="col-sm-3 col-form-label" for="include-siblings">
+        <?= I18N::translate('Include siblings') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Shows only siblings of the selected root person, gathered from the root person’s parent families. It does not currently add siblings for every displayed person.')) ?>"
+            aria-label="<?= e(I18N::translate('Shows only siblings of the selected root person, gathered from the root person’s parent families. It does not currently add siblings for every displayed person.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'include_siblings', 'id' => 'include-siblings', 'selected' => $settings['include_siblings'], 'options' => $boolean_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="name_display">
+    <label class="col-sm-3 col-form-label" for="name-display">
+        <?= I18N::translate('Name display') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible.')) ?>"
+            aria-label="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'name_display', 'id' => 'name-display', 'selected' => $settings['name_display'], 'options' => $name_display_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="date_display">
+    <label class="col-sm-3 col-form-label" for="date-display">
+        <?= I18N::translate('Date display') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Short dates are more compact and work better with thumbnails or smaller cards.')) ?>"
+            aria-label="<?= e(I18N::translate('Short dates are more compact and work better with thumbnails or smaller cards.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'date_display', 'id' => 'date-display', 'selected' => $settings['date_display'], 'options' => $date_display_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="photo_display">
+    <label class="col-sm-3 col-form-label" for="photo-display">
+        <?= I18N::translate('Photo display') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Thumbnails show available photos. Thumbnails and placeholders also shows silhouette placeholders when no photo is available.')) ?>"
+            aria-label="<?= e(I18N::translate('Thumbnails show available photos. Thumbnails and placeholders also shows silhouette placeholders when no photo is available.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'photo_display', 'id' => 'photo-display', 'selected' => $settings['photo_display'], 'options' => $photo_display_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="show_person_actions">
+    <label class="col-sm-3 col-form-label" for="show-person-actions">
+        <?= I18N::translate('Person actions') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Shows the per-person chart/actions menu on each card.')) ?>"
+            aria-label="<?= e(I18N::translate('Shows the per-person chart/actions menu on each card.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'show_person_actions', 'id' => 'show-person-actions', 'selected' => $settings['show_person_actions'], 'options' => $show_person_actions_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="show_xref">
+    <label class="col-sm-3 col-form-label" for="show-xref"><?= I18N::translate('Show record ID') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'show_xref', 'id' => 'show-xref', 'selected' => $settings['show_xref'], 'options' => $show_xref_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="text_alignment">
+    <label class="col-sm-3 col-form-label" for="text-alignment"><?= I18N::translate('Text alignment') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'text_alignment', 'id' => 'text-alignment', 'selected' => $settings['text_alignment'], 'options' => $text_alignment_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="card_vertical_alignment">
+    <label class="col-sm-3 col-form-label" for="card-vertical-alignment"><?= I18N::translate('Card vertical alignment') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'card_vertical_alignment', 'id' => 'card-vertical-alignment', 'selected' => $settings['card_vertical_alignment'], 'options' => $card_vertical_alignment_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="card_size">
+    <label class="col-sm-3 col-form-label" for="card-size"><?= I18N::translate('Card size') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'card_size', 'id' => 'card-size', 'selected' => $settings['card_size'], 'options' => $card_size_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="font_size">
+    <label class="col-sm-3 col-form-label" for="font-size"><?= I18N::translate('Font size') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'font_size', 'id' => 'font-size', 'selected' => $settings['font_size'], 'options' => $font_size_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="male_card_background">
+    <label class="col-sm-3 col-form-label" for="male-card-background"><?= I18N::translate('Male card background') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'male_card_background', 'id' => 'male-card-background', 'selected' => $settings['male_card_background'], 'options' => $male_card_background_options]) ?>
+        <?= $render_color_inputs('male_card_background_custom', $settings['male_card_background_custom'], '#e8f4ff') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="female_card_background">
+    <label class="col-sm-3 col-form-label" for="female-card-background"><?= I18N::translate('Female card background') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'female_card_background', 'id' => 'female-card-background', 'selected' => $settings['female_card_background'], 'options' => $female_card_background_options]) ?>
+        <?= $render_color_inputs('female_card_background_custom', $settings['female_card_background_custom'], '#ffe1f0') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="unknown_card_background">
+    <label class="col-sm-3 col-form-label" for="unknown-card-background"><?= I18N::translate('Unknown/other card background') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'unknown_card_background', 'id' => 'unknown-card-background', 'selected' => $settings['unknown_card_background'], 'options' => $unknown_card_background_options]) ?>
+        <?= $render_color_inputs('unknown_card_background_custom', $settings['unknown_card_background_custom'], '#eeeeee') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="root_card_background">
+    <label class="col-sm-3 col-form-label" for="root-card-background"><?= I18N::translate('Root card background') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'root_card_background', 'id' => 'root-card-background', 'selected' => $settings['root_card_background'], 'options' => $root_card_background_options]) ?>
+        <?= $render_color_inputs('root_card_background_custom', $settings['root_card_background_custom'], '#ffd700') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="border_colour">
+    <label class="col-sm-3 col-form-label" for="border-colour"><?= I18N::translate('Border colour') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'border_colour', 'id' => 'border-colour', 'selected' => $settings['border_colour'], 'options' => $border_colour_options]) ?>
+        <?= $render_color_inputs('border_colour_custom', $settings['border_colour_custom'], '#d8c8a6') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="border_thickness">
+    <label class="col-sm-3 col-form-label" for="border-thickness"><?= I18N::translate('Border thickness') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'border_thickness', 'id' => 'border-thickness', 'selected' => $settings['border_thickness'], 'options' => $border_thickness_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="connector_colour">
+    <label class="col-sm-3 col-form-label" for="connector-colour"><?= I18N::translate('Connector colour') ?><?= $custom_colour_info_icon() ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'connector_colour', 'id' => 'connector-colour', 'selected' => $settings['connector_colour'], 'options' => $connector_colour_options]) ?>
+        <?= $render_color_inputs('connector_colour_custom', $settings['connector_colour_custom'], '#8a7756') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="connector_thickness">
+    <label class="col-sm-3 col-form-label" for="connector-thickness"><?= I18N::translate('Connector thickness') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'connector_thickness', 'id' => 'connector-thickness', 'selected' => $settings['connector_thickness'], 'options' => $connector_thickness_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="developer_mode">
+    <label class="col-sm-3 col-form-label" for="developer-mode"><?= I18N::translate('Developer diagnostics') ?></label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'developer_mode', 'id' => 'developer-mode', 'selected' => $settings['developer_mode'], 'options' => $developer_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<?php if ($developer_mode_enabled) : ?>
+    <div class="alert alert-secondary small" id="enhanced-chart-notes"></div>
+<?php endif ?>
+
+<?php if (($settings['developer_mode'] ?? '0') === '1') : ?>
+    <div class="alert alert-warning small">
+        <div><strong><?= I18N::translate('Edit diagnostics') ?></strong></div>
+        <div><?= I18N::translate('Block ID') ?>: <?= e((string) $block_id) ?></div>
+        <div><?= I18N::translate('Saved root_xref raw value') ?>: <?= e($raw_settings['root_xref'] ?? '') ?></div>
+        <div><?= I18N::translate('Resolved root_xref') ?>: <?= e($resolved_root_xref) ?></div>
+        <div><?= I18N::translate('Resolved individual') ?>:
+            <?= $resolved_individual instanceof Individual ? e(strip_tags($resolved_individual->fullName())) : '' ?>
+        </div>
+        <pre class="mb-0"><?= e(json_encode($raw_settings, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+    </div>
+
+    <?php if (is_array($save_diagnostics)) : ?>
+        <div class="alert alert-secondary small">
+            <div><strong><?= I18N::translate('Last save diagnostics') ?></strong></div>
+            <div><?= I18N::translate('Block ID') ?>: <?= e((string) ($save_diagnostics['block_id'] ?? $block_id)) ?></div>
+            <div><strong><?= I18N::translate('Raw POST payload') ?></strong></div>
+            <pre><?= e(json_encode($save_diagnostics['raw_post_payload'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+            <div><strong><?= I18N::translate('Normalized settings to write') ?></strong></div>
+            <pre><?= e(json_encode($save_diagnostics['normalized_settings'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+            <div><strong><?= I18N::translate('Final block_setting rows') ?></strong></div>
+            <pre class="mb-0"><?= e(json_encode($save_diagnostics['final_rows'] ?? [], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)) ?></pre>
+        </div>
+    <?php endif ?>
+<?php endif ?>
+
+<script>
+(() => {
+  const chartField = document.querySelector('#chart-type');
+  const supportMatrix = <?= json_encode($support_matrix, JSON_THROW_ON_ERROR) ?>;
+  const supportNotes = <?= json_encode($support_notes, JSON_THROW_ON_ERROR) ?>;
+  const defaultSettings = <?= json_encode($default_settings, JSON_THROW_ON_ERROR) ?>;
+  const notesBox = document.querySelector('#enhanced-chart-notes');
+  const resetButton = document.querySelector('[data-enhanced-reset-defaults]');
+  const form = chartField?.closest('form');
+
+  function updateFields() {
+    const chart = chartField.value;
+    const supported = new Set(supportMatrix[chart] || []);
+
+    document.querySelectorAll('[data-enhanced-field]').forEach((row) => {
+      const field = row.getAttribute('data-enhanced-field');
+      const active = supported.has(field);
+      row.hidden = !active;
+      row.setAttribute('aria-disabled', active ? 'false' : 'true');
+      row.querySelector('[data-enhanced-status]').textContent = '';
+    });
+
+    if (notesBox) {
+      const notes = supportNotes[chart] || [];
+      notesBox.innerHTML = notes.map((note) => `<div>${note}</div>`).join('');
+    }
+  }
+
+  function syncColorInputs() {
+    document.querySelectorAll('[data-color-sync]').forEach((picker) => {
+      const name = picker.getAttribute('data-color-sync');
+      const text = document.querySelector(`[data-color-text="${name}"]`);
+
+      if (!(picker instanceof HTMLInputElement) || !(text instanceof HTMLInputElement)) {
+        return;
+      }
+
+      if (/^#([0-9a-fA-F]{6})$/.test(text.value)) {
+        picker.value = text.value.toLowerCase();
+      } else if (/^#([0-9a-fA-F]{3})$/.test(text.value)) {
+        const hex = text.value.toLowerCase();
+        picker.value = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+      }
+    });
+  }
+
+  chartField.addEventListener('change', updateFields);
+
+  document.querySelectorAll('[data-color-sync]').forEach((picker) => {
+    const name = picker.getAttribute('data-color-sync');
+    const text = document.querySelector(`[data-color-text="${name}"]`);
+
+    if (!text) {
+      return;
+    }
+
+    picker.addEventListener('input', () => {
+      text.value = picker.value.toLowerCase();
+    });
+
+    text.addEventListener('input', () => {
+      if (/^#([0-9a-fA-F]{6})$/.test(text.value)) {
+        picker.value = text.value.toLowerCase();
+      } else if (/^#([0-9a-fA-F]{3})$/.test(text.value)) {
+        const hex = text.value.toLowerCase();
+        picker.value = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+      }
+    });
+  });
+
+  resetButton?.addEventListener('click', () => {
+    if (!form || !window.confirm(<?= json_encode(I18N::translate('Reset Enhanced Charts settings to their defaults?'), JSON_THROW_ON_ERROR) ?>)) {
+      return;
+    }
+
+    for (const [name, value] of Object.entries(defaultSettings)) {
+      if (name === 'chart_type' || name === 'root_xref') {
+        continue;
+      }
+
+      const field = form.elements.namedItem(name);
+
+      if (field instanceof RadioNodeList) {
+        field.value = value;
+      } else if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) {
+        field.value = value;
+      }
+    }
+
+    syncColorInputs();
+    updateFields();
+  });
+
+  updateFields();
+})();
+</script>

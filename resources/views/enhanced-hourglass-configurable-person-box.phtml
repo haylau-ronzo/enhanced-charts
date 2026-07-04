@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<string,mixed>|null $card
+ */
+
+if (!is_array($card)) {
+    return;
+}
+?>
+<div
+    class="wt-chart-box wt-chart-box-<?= e($card['sex']) ?> ec-configurable-chart-box ec-configurable-mode-<?= e($card['mode']) ?> ec-card-sex-<?= e($card['background_category'] ?? 'unknown') ?><?= $card['is_root'] ? ' ec-configurable-root' : '' ?>"
+    data-wt-chart-xref="<?= e($card['xref']) ?>"
+>
+    <?php if (($card['action_menu_items'] ?? []) !== []) : ?>
+        <div class="ec-configurable-actions ec-person-actions" data-ec-person-xref="<?= e($card['xref']) ?>">
+            <button
+                class="btn btn-sm btn-outline-secondary ec-configurable-actions-button ec-person-actions-trigger"
+                type="button"
+                aria-expanded="false"
+                aria-haspopup="true"
+                title="<?= e(Fisharebest\Webtrees\I18N::translate('Links')) ?>"
+            >
+                <?= view('icons/menu') ?>
+                <span class="visually-hidden"><?= e(Fisharebest\Webtrees\I18N::translate('Links')) ?></span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end ec-configurable-actions-menu ec-person-actions-menu ec-person-actions-template" hidden>
+                <?php foreach ($card['action_menu_items'] as $item) : ?>
+                    <?php if (($item['type'] ?? 'link') === 'heading') : ?>
+                        <div class="dropdown-header"><?= e($item['label']) ?></div>
+                    <?php else : ?>
+                        <a class="dropdown-item <?= e($item['class']) ?>" href="<?= e($item['url']) ?>">
+                            <?= $item['label'] ?>
+                        </a>
+                    <?php endif ?>
+                <?php endforeach ?>
+            </div>
+        </div>
+    <?php endif ?>
+
+    <?php if ($card['photo_html'] !== '') : ?>
+        <div class="ec-configurable-thumbnail">
+            <?= $card['photo_html'] ?>
+        </div>
+    <?php endif ?>
+
+    <div class="ec-configurable-content">
+        <div class="wt-chart-box-name ec-configurable-name">
+            <a href="<?= e($card['url']) ?>"><?= e($card['name']) ?></a>
+        </div>
+
+        <?php foreach ($card['detail_rows'] as $detail_row) : ?>
+            <div class="wt-chart-box-fact small ec-configurable-detail"><?= $detail_row ?></div>
+        <?php endforeach ?>
+    </div>
+</div>

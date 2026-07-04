@@ -1,0 +1,504 @@
+.wt-enhanced-charts-block {
+    --enhanced-charts-line-colour: var(--bs-border-color);
+    --enhanced-charts-line-width: 2px;
+    --enhanced-charts-junction-size: 10px;
+    --ec-panel: var(--bs-body-bg);
+    --ec-panel-root: var(--bs-secondary-bg);
+    --ec-panel-border: var(--bs-border-color);
+    --ec-detail-color: var(--bs-secondary-color);
+    --ec-shadow: 0 0.35rem 0.9rem rgba(0, 0, 0, 0.08);
+}
+
+.ec-hourglass-chart {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+    position: relative;
+}
+
+.ec-hourglass-section {
+    min-width: max-content;
+}
+
+.ec-hourglass-root,
+.ec-family-group,
+.ec-child-branch,
+.ec-ancestor-parent,
+.ec-ancestor-branch,
+.ec-root-family-unit,
+.ec-family-to-children {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+}
+
+.ec-hourglass-root,
+.ec-family-group,
+.ec-child-branch,
+.ec-ancestor-parent,
+.ec-ancestor-branch,
+.ec-root-family-unit,
+.ec-family-to-children {
+    gap: 0.9rem;
+}
+
+.ec-root-layout,
+.ec-ancestor-branch-list,
+.ec-descendant-family-list,
+.ec-children-list,
+.ec-ancestor-parents,
+.ec-family-people,
+.ec-root-family-columns,
+.ec-root-couple-row,
+.ec-root-spouses {
+    align-items: flex-start;
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+}
+
+.ec-root-layout,
+.ec-ancestor-branch-list,
+.ec-descendant-family-list,
+.ec-children-list,
+.ec-ancestor-parents,
+.ec-family-people,
+.ec-root-family-columns,
+.ec-root-couple-row,
+.ec-root-spouses {
+    flex-wrap: nowrap;
+}
+
+.ec-root-layout {
+    align-items: flex-start;
+}
+
+.ec-root-family-columns,
+.ec-descendant-family-list {
+    padding-top: 0.2rem;
+}
+
+.ec-children-list,
+.ec-ancestor-branch-list {
+    padding-top: 0.35rem;
+}
+
+.ec-root-family-unit,
+.ec-family-group,
+.ec-child-branch,
+.ec-ancestor-parent,
+.ec-ancestor-branch {
+    position: relative;
+}
+
+.ec-children-list::before,
+.ec-ancestor-parents::before {
+    background: var(--enhanced-charts-line-colour);
+    content: "";
+    display: block;
+    height: var(--enhanced-charts-line-width);
+    left: 1.5rem;
+    position: absolute;
+    right: 1.5rem;
+    top: 0;
+    z-index: 0;
+}
+
+.ec-family-people::after,
+.ec-root-couple-row::after {
+    background: var(--enhanced-charts-line-colour);
+    content: "";
+    display: block;
+    height: var(--enhanced-charts-line-width);
+    left: 0;
+    position: absolute;
+    right: 0;
+    top: calc(50% - (var(--enhanced-charts-line-width) / 2));
+    z-index: 0;
+}
+
+.ec-root-couple-row {
+    align-items: center;
+    position: relative;
+}
+
+.ec-root-family-junction {
+    align-items: center;
+    display: flex;
+    height: 1rem;
+    justify-content: center;
+    min-width: 1rem;
+    position: relative;
+    z-index: 1;
+}
+
+.ec-connector {
+    background: var(--enhanced-charts-line-colour);
+    flex: 0 0 auto;
+    position: relative;
+    z-index: 0;
+}
+
+.ec-connector-vertical {
+    height: 1.15rem;
+    width: var(--enhanced-charts-line-width);
+}
+
+.ec-connector-horizontal {
+    align-self: center;
+    height: var(--enhanced-charts-line-width);
+    min-width: 1.8rem;
+    width: 1.8rem;
+}
+
+.ec-junction-dot {
+    background: var(--enhanced-charts-line-colour);
+    border-radius: 50%;
+    display: block;
+    height: var(--enhanced-charts-junction-size);
+    left: 50%;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: var(--enhanced-charts-junction-size);
+}
+
+.ec-person-card {
+    align-items: flex-start;
+    background: var(--ec-panel);
+    border: 1px solid var(--ec-panel-border);
+    border-radius: 16px;
+    box-shadow: var(--ec-shadow);
+    color: inherit;
+    display: inline-flex;
+    gap: 0.75rem;
+    max-width: 280px;
+    min-width: 180px;
+    padding: 0.8rem 0.9rem;
+    position: relative;
+    text-decoration: none;
+    z-index: 1;
+}
+
+.ec-person-card:hover {
+    text-decoration: none;
+    transform: translateY(-1px);
+}
+
+.ec-person-card.is-root {
+    background: var(--ec-panel-root);
+    border-color: #c9983f;
+}
+
+.ec-mode-compact {
+    min-width: 150px;
+    padding: 0.6rem 0.75rem;
+}
+
+.ec-mode-compact .ec-person-body {
+    gap: 0;
+}
+
+.ec-mode-detailed {
+    min-width: 220px;
+}
+
+.ec-person-photo-wrap,
+.ec-person-photo-wrap img {
+    border-radius: 12px;
+    flex: 0 0 auto;
+    height: 72px;
+    object-fit: cover;
+    overflow: hidden;
+    width: 72px;
+}
+
+.ec-person-body {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.ec-person-name {
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.ec-person-detail {
+    color: #5e5649;
+    font-size: 0.875rem;
+    line-height: 1.3;
+}
+
+@media (max-width: 767px) {
+    .ec-person-card,
+    .ec-mode-detailed,
+    .ec-mode-compact {
+        max-width: min(82vw, 280px);
+        min-width: min(70vw, 200px);
+    }
+
+    .ec-root-layout,
+    .ec-ancestor-branch-list,
+    .ec-descendant-family-list,
+    .ec-children-list,
+    .ec-ancestor-parents,
+    .ec-family-people,
+    .ec-root-family-columns,
+    .ec-root-couple-row,
+    .ec-root-spouses {
+        gap: 0.75rem;
+    }
+
+    .ec-children-list::before,
+    .ec-ancestor-parents::before {
+        left: 1rem;
+        right: 1rem;
+    }
+}
+
+.ec-hourglass-configurable-scroll {
+    --chart-line: var(--enhanced-charts-line-width, 2px) solid var(--enhanced-charts-line-colour, var(--bs-border-color));
+    overflow-x: auto;
+    overflow-y: visible;
+    padding-bottom: 0.75rem;
+    position: relative;
+}
+
+.ec-hourglass-configurable .wt-chart-box {
+    margin-block: 0.25rem;
+}
+
+.ec-configurable-root-lane,
+.ec-configurable-root-families {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.ec-configurable-root-family-group + .ec-configurable-root-family-group {
+    margin-top: 0.5rem;
+}
+
+.ec-configurable-root-family-label {
+    border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+    margin: 0 0 0.35rem 0;
+    padding: 0 0 0.2rem 0;
+}
+
+.ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box {
+    align-items: center;
+    border-radius: 14px;
+    box-shadow: var(--ec-shadow);
+    color: inherit;
+    display: flex;
+    height: auto;
+    width: auto;
+    margin-inline: 0.35rem;
+    min-width: var(--ec-card-min-width, 180px);
+    max-width: var(--ec-card-max-width, 260px);
+    overflow: visible;
+    padding: 0.65rem 0.8rem;
+    position: relative;
+    z-index: 1;
+}
+
+.ec-configurable-actions {
+    position: absolute;
+    right: 0.35rem;
+    top: 0.35rem;
+    z-index: 5;
+}
+
+.ec-configurable-actions.ec-menu-open,
+.ec-person-actions.ec-menu-open {
+    z-index: 10;
+}
+
+.ec-configurable-actions-button {
+    align-items: center;
+    background: var(--bs-body-bg);
+    border-color: var(--bs-border-color);
+    border-radius: 999px;
+    display: inline-flex;
+    height: 2rem;
+    justify-content: center;
+    padding: 0.2rem;
+    width: 2rem;
+}
+
+.ec-configurable-actions-button .wt-icon-menu {
+    display: inline-flex;
+}
+
+.ec-configurable-actions-menu {
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.2);
+    max-width: min(18rem, 85vw);
+    min-width: 13rem;
+    opacity: 1;
+    padding: 0.35rem 0;
+    position: absolute;
+    z-index: 2600;
+}
+
+.ec-person-actions-template[hidden] {
+    display: none !important;
+}
+
+.ec-configurable-actions-menu.show,
+.ec-person-actions-menu.show {
+    display: block;
+}
+
+.ec-person-actions-menu .dropdown-item,
+.ec-person-actions-menu .dropdown-header {
+    position: relative;
+    z-index: 1;
+}
+
+.ec-person-actions-menu::before {
+    background: var(--bs-body-bg);
+    border-radius: inherit;
+    content: "";
+    inset: 0;
+    position: absolute;
+    z-index: 0;
+}
+
+.ec-person-actions-overlay {
+    inset: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: fixed;
+    z-index: 4000;
+}
+
+.ec-person-actions-overlay.is-open {
+    pointer-events: none;
+}
+
+.ec-person-actions-overlay-menu {
+    background: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    box-shadow: 0 1rem 2rem rgba(0, 0, 0, 0.22);
+    max-height: calc(100vh - 1rem);
+    opacity: 1;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    pointer-events: auto;
+    position: fixed;
+    -webkit-overflow-scrolling: touch;
+    z-index: 4100;
+}
+
+.ec-person-actions-overlay-menu::before {
+    background: var(--bs-body-bg);
+}
+
+.ec-configurable-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 72px;
+    min-width: 0;
+    padding-right: 1.8rem;
+}
+
+.ec-configurable-name a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.ec-configurable-name a:hover {
+    text-decoration: underline;
+}
+
+.ec-configurable-detail {
+    color: var(--ec-detail-color, var(--bs-secondary-color));
+    line-height: 1.3;
+}
+
+.ec-configurable-thumbnail,
+.ec-configurable-thumbnail img {
+    border-radius: 10px;
+    float: left;
+    height: 72px;
+    margin-inline-end: 0.6rem;
+    object-fit: cover;
+    overflow: hidden;
+    width: 72px;
+}
+
+.ec-configurable-mode-compact {
+    min-width: min(var(--ec-card-min-width, 140px), 140px);
+    padding: 0.45rem 0.6rem;
+}
+
+.ec-configurable-mode-compact .ec-configurable-detail {
+    display: none;
+}
+
+.ec-configurable-mode-detailed {
+    min-width: 220px;
+}
+
+.ec-configurable-mode-detailed .ec-configurable-name {
+    margin-bottom: 0.2rem;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-card-background-male .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-card-sex-male {
+    background: var(--ec-card-background-male) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-card-background-female .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-card-sex-female {
+    background: var(--ec-card-background-female) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-card-background-unknown .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-card-sex-unknown {
+    background: var(--ec-card-background-unknown) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-root-background .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-configurable-root {
+    background: var(--ec-root-background) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-border-colour .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box {
+    border-color: var(--ec-card-border-color) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-root-border-colour .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-configurable-root {
+    border-color: var(--ec-root-border-color) !important;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-border-thickness .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box {
+    border-width: var(--ec-card-border-width) !important;
+    border-style: solid;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-font-size .ec-hourglass-configurable .ec-configurable-name a {
+    font-size: var(--ec-card-font-size);
+}
+
+.ec-hourglass-configurable-scroll.ec-has-font-size .ec-hourglass-configurable .ec-configurable-detail {
+    font-size: calc(var(--ec-card-font-size) * 0.875);
+}
+
+.ec-hourglass-configurable-scroll.ec-has-text-alignment .ec-hourglass-configurable .ec-configurable-content {
+    text-align: var(--ec-card-text-align);
+}
+
+.ec-hourglass-configurable-scroll.ec-has-card-vertical-alignment .ec-hourglass-configurable .ec-configurable-content {
+    justify-content: var(--ec-card-content-justify);
+}
+
+.ec-configurable-single-parent-row {
+    align-items: center;
+    display: flex;
+}

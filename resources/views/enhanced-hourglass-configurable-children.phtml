@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * @var array<int,array<string,mixed>> $children
+ */
+
+?>
+<div class="align-self-center">
+    <?php foreach ($children as $n => $child) : ?>
+        <div class="d-flex justify-content-end">
+            <?php if ($child['children'] !== []) : ?>
+                <?= $this->renderTemplate('enhanced-hourglass-configurable-children', ['children' => $child['children']]) ?>
+            <?php endif ?>
+
+            <div class="align-self-center">
+                <?php if ($child['spouses'] !== []) : ?>
+                    <div>&nbsp;</div>
+                <?php endif ?>
+
+                <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $child['person']]) ?>
+
+                <?php foreach ($child['spouses'] as $spouse) : ?>
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $spouse]) ?>
+                <?php endforeach ?>
+
+                <?php if ($child['spouses'] !== []) : ?>
+                    <div>&nbsp;</div>
+                <?php endif ?>
+            </div>
+
+            <div class="wt-chart-horizontal-spacer">
+                <?php if (count($children) === 1) : ?>
+                    <div class="wt-chart-horizontal-line"></div>
+                <?php elseif ($n === 0) : ?>
+                    <div class="wt-chart-horizontal-first-child"></div>
+                <?php elseif ($n + 1 === count($children)) : ?>
+                    <div class="wt-chart-horizontal-last-child"></div>
+                <?php else : ?>
+                    <div class="wt-chart-horizontal-middle-child">
+                        <div class="wt-chart-horizontal-line"></div>
+                    </div>
+                <?php endif ?>
+            </div>
+        </div>
+    <?php endforeach ?>
+</div>
+
+<?php if ($children !== []) : ?>
+    <div class="wt-chart-horizontal-spacer">
+        <div class="wt-chart-horizontal-line"></div>
+    </div>
+<?php endif ?>
