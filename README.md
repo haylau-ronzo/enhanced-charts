@@ -2,7 +2,7 @@
 
 Enhanced Charts is a third-party webtrees `2.2.6` module that adds a configurable tree home-page block named `Enhanced Charts`.
 
-Version `0.2.0` provides the public `Enhanced Hourglass` release for the `Enhanced Charts` module.
+Version `0.2.1` provides the public `Enhanced Hourglass` release for the `Enhanced Charts` module.
 
 It does not modify webtrees core files.
 
@@ -14,7 +14,7 @@ It does not modify webtrees core files.
 
 The module includes a lightweight runtime compatibility check. If the current webtrees version is outside the supported `2.2.x` range, the module will not crash. Instead, it will show an admin-visible compatibility warning and keep public output safe.
 
-## Included in `0.2.0`
+## Included in `0.2.1`
 
 This public release provides one module-side chart mode: `Enhanced Hourglass`.
 
@@ -59,9 +59,9 @@ This public release provides one module-side chart mode: `Enhanced Hourglass`.
 
 ## Current limitations
 
-- Historical/internal built-in Hourglass wrapper code still uses one shared generation count for ancestors and descendants, but it is not part of the public 0.2.0 release scope.
+- Historical/internal built-in Hourglass wrapper code still uses one shared generation count for ancestors and descendants, but it is not part of the public 0.2.1 release scope.
 - `Enhanced Hourglass` currently gathers siblings only for the selected root person from parent-family relationships; sibling spouses remain future work
-- Earlier built-in wrapper experiments remain historical/internal and are not part of the public `0.2.0` release scope
+- Earlier built-in wrapper experiments remain historical/internal and are not part of the public `0.2.1` release scope
 - `Enhanced Hourglass` uses module-side ancestor expansion rather than the built-in AJAX branch-expansion path
 - `Enhanced Hourglass` restores the chart/actions menu but not the built-in magnifying-glass fact popup yet
 - privacy-safe webtrees labels such as `Private` remain in effect for hidden records

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1
+
+- Added Name display option: `Nickname + surname`.
+- Uses the webtrees Nickname field when available, otherwise falls back to first given name + surname.
+- Internal saved setting value remains compatible.
+
 ## 0.2.0
 
 - Public release note: this version provides the module-side `Enhanced Hourglass` implementation as the public release scope.
