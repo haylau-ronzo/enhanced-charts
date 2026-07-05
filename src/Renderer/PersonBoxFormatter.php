@@ -17,8 +17,10 @@ use function explode;
 use function function_exists;
 use function is_string;
 use function mb_substr;
+use function preg_match;
 use function preg_split;
 use function sprintf;
+use function str_replace;
 use function strip_tags;
 use function strtolower;
 use function trim;
@@ -93,10 +95,72 @@ final class PersonBoxFormatter
 
         return match ($name_display) {
             'given_surname'    => $this->joinNameParts([$given, $surname]),
+            'preferred_surname' => $this->preferredNameWithSurname($name, $surname, $individual),
             'initials_surname' => $this->joinNameParts([$this->initials($given), $surname]),
             'surname_first'    => $surname !== '' && $given !== '' ? $surname . ', ' . $given : $this->joinNameParts([$surname, $given]),
             default            => trim(strip_tags((string) ($name['full'] ?? $individual->fullName()))),
         };
+    }
+
+    /**
+     * @param array<string,mixed> $name
+     */
+    private function preferredNameWithSurname(array $name, string $surname, Individual $individual): string
+    {
+        $given     = trim((string) ($name['givn'] ?? ''));
+        $preferred = $this->nicknameFromFact($individual);
+
+        if ($preferred === '') {
+            $preferred = $this->firstGivenName($given);
+        }
+
+        $display = $this->joinNameParts([$preferred, $surname]);
+
+        return $display !== '' ? $display : trim(strip_tags($individual->fullName()));
+    }
+
+    private function cleanPreferredName(string $preferred): string
+    {
+        $preferred = trim(strip_tags($preferred));
+        $preferred = trim(str_replace(['"', "'"], '', $preferred));
+
+        return $preferred;
+    }
+
+    private function nicknameFromFact(Individual $individual): string
+    {
+        $name_fact = $individual->facts(['NAME'])->get($individual->getPrimaryName());
+
+        if ($name_fact !== null && preg_match('/\n2 NICK (.+)/', $name_fact->gedcom(), $match) === 1) {
+            return $this->cleanPreferredName($match[1]);
+        }
+
+        $nickname_fact = $individual->facts(['NICK'])->first();
+
+        if ($nickname_fact === null) {
+            return '';
+        }
+
+        return $this->cleanPreferredName($nickname_fact->value());
+    }
+
+    private function firstGivenName(string $given): string
+    {
+        if ($given === '') {
+            return '';
+        }
+
+        $parts = preg_split('/\s+/', $given) ?: [];
+
+        foreach ($parts as $part) {
+            $part = trim($part);
+
+            if ($part !== '') {
+                return $part;
+            }
+        }
+
+        return '';
     }
 
     private function initials(string $given): string

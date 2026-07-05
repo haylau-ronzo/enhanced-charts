@@ -227,8 +227,8 @@ $render_color_inputs = static function (string $name, string $value, string $pla
         <?= I18N::translate('Name display') ?>
         <span
             class="ms-1 d-inline-flex align-items-center text-body-secondary"
-            title="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible.')) ?>"
-            aria-label="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible.')) ?>"
+            title="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible. Nickname + surname uses the Nickname field if available, otherwise the first given name.')) ?>"
+            aria-label="<?= e(I18N::translate('Full display name uses webtrees’ primary formatted name. Given names + surname only strips this back where possible. Nickname + surname uses the Nickname field if available, otherwise the first given name.')) ?>"
         >
             <?= view('icons/information') ?>
         </span>

@@ -865,6 +865,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         return [
             'full_name'             => I18N::translate('Full display name'),
             'given_surname'         => I18N::translate('Given names + surname only'),
+            'preferred_surname'     => I18N::translate('Nickname + surname'),
             'initials_surname'      => I18N::translate('Initials + surname'),
             'surname_first'         => I18N::translate('Surname first'),
         ];
