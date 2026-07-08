@@ -53,7 +53,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     use ModuleBlockTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '0.2.1';
+    private const VERSION = '0.3.0';
     private const TESTED_WEBTREES_VERSION = '2.2.6';
     private const SUPPORTED_WEBTREES_SERIES = '2.2.x';
 

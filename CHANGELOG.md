@@ -1,8 +1,7 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-07-08
 
-- Current source tree tracks the `v0.3` coordinate-grid `Enhanced Hourglass` release candidate; public/stable release remains `0.2.1`.
 - Reworked module-side `Enhanced Hourglass` into a coordinate-grid layout with the root fixed in the middle, descendants rendered to the left, and ancestors rendered to the right.
 - Kept root spouses/partners as root-family context and did not add spouse ancestors unless that spouse is selected as the root.
 - Deferred sibling display in the coordinate-grid path and stopped showing descendant family labels.

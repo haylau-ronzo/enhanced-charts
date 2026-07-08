@@ -2,9 +2,7 @@
 
 Enhanced Charts is a third-party webtrees `2.2.6` module that adds a configurable tree home-page block named `Enhanced Charts`.
 
-Public/stable release is currently `0.2.1`.
-
-This source tree now tracks the `v0.3` coordinate-grid `Enhanced Hourglass` release candidate.
+Public/stable release is currently `0.3.0`.
 
 It does not modify webtrees core files.
 
@@ -16,9 +14,9 @@ It does not modify webtrees core files.
 
 The module includes a lightweight runtime compatibility check. If the current webtrees version is outside the supported `2.2.x` range, the module will not crash. Instead, it will show an admin-visible compatibility warning and keep public output safe.
 
-## Current Source State
+## Included in `0.3.0`
 
-The current source tree provides one module-side chart mode: `Enhanced Hourglass`.
+This release provides one module-side chart mode: `Enhanced Hourglass`.
 
 - tree home-page block: `Enhanced Charts`
 - public chart mode:
@@ -42,7 +40,7 @@ The current source tree provides one module-side chart mode: `Enhanced Hourglass
 - places descendants to the left and ancestors to the right
 - shows root spouses/partners as root-family context
 - does not show spouse ancestors unless that spouse is selected as the root
-- does not show siblings in the current coordinate-grid release-candidate path
+- does not show siblings in the current coordinate-grid path
 - does not show descendant family labels
 - supports branch-specific expand/collapse
 - applies:
