@@ -9,6 +9,12 @@
     --ec-shadow: 0 0.35rem 0.9rem rgba(0, 0, 0, 0.08);
 }
 
+.wt-enhanced-charts-block pre {
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
 .ec-hourglass-chart {
     display: flex;
     flex-direction: column;
@@ -272,35 +278,100 @@
     margin-block: 0.25rem;
 }
 
-.ec-configurable-root-lane,
-.ec-configurable-root-families {
+.ec-configurable-root-column,
+.ec-configurable-root-lane {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
 }
 
-.ec-configurable-root-family-group + .ec-configurable-root-family-group {
-    margin-top: 0.5rem;
+.ec-configurable-root-layout {
+    align-items: start;
+    column-gap: 0.35rem;
+    display: grid;
+    grid-template-columns: max-content max-content;
+    row-gap: 0.5rem;
+}
+
+.ec-configurable-root-main {
+    grid-column: 2;
+}
+
+.ec-configurable-root-anchor-row {
+    align-items: center;
+    display: flex;
+}
+
+.ec-configurable-root-family-band {
+    display: contents;
+}
+
+.ec-configurable-root-family-children-cell {
+    grid-column: 1;
+}
+
+.ec-configurable-root-family-spouse-cell {
+    align-self: start;
+    grid-column: 2;
+}
+
+.ec-configurable-root-family-group {
+    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    max-width: 100%;
+    width: max-content;
+}
+
+.ec-configurable-root-family-header {
+    align-self: flex-end;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
 }
 
 .ec-configurable-root-family-label {
+    align-self: flex-end;
     border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+    display: inline-block;
     margin: 0 0 0.35rem 0;
     padding: 0 0 0.2rem 0;
+}
+
+.ec-configurable-root-anchor {
+    position: relative;
+}
+
+.ec-configurable-root-anchor::after {
+    background: var(--enhanced-charts-line-colour, var(--bs-border-color));
+    content: "";
+    height: var(--enhanced-charts-line-width, 2px);
+    position: absolute;
+    right: -0.7rem;
+    top: calc(50% - (var(--enhanced-charts-line-width, 2px) / 2));
+    width: 0.7rem;
+    z-index: 0;
+}
+
+.ec-configurable-root-family-empty {
+    height: var(--ec-card-height, calc(var(--ec-card-min-width, 180px) * 0.5 + 28px));
 }
 
 .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box {
     align-items: center;
     border-radius: 14px;
     box-shadow: var(--ec-shadow);
+    box-sizing: border-box;
     color: inherit;
     display: flex;
-    height: auto;
-    width: auto;
+    height: var(--ec-card-height, calc(var(--ec-card-min-width, 180px) * 0.5 + 28px));
+    width: var(--ec-card-width, var(--ec-card-min-width, 180px));
     margin-inline: 0.35rem;
-    min-width: var(--ec-card-min-width, 180px);
-    max-width: var(--ec-card-max-width, 260px);
-    overflow: visible;
+    min-width: var(--ec-card-width, var(--ec-card-min-width, 180px));
+    max-width: var(--ec-card-width, var(--ec-card-min-width, 180px));
+    min-height: var(--ec-card-height, calc(var(--ec-card-min-width, 180px) * 0.5 + 28px));
+    max-height: var(--ec-card-height, calc(var(--ec-card-min-width, 180px) * 0.5 + 28px));
+    overflow: hidden;
     padding: 0.65rem 0.8rem;
     position: relative;
     z-index: 1;
@@ -406,14 +477,22 @@
     display: flex;
     flex: 1 1 auto;
     flex-direction: column;
-    min-height: 72px;
+    height: 100%;
+    min-height: 0;
     min-width: 0;
+    overflow: hidden;
     padding-right: 1.8rem;
 }
 
 .ec-configurable-name a {
     color: inherit;
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
     text-decoration: none;
+    word-break: break-word;
 }
 
 .ec-configurable-name a:hover {
@@ -422,7 +501,12 @@
 
 .ec-configurable-detail {
     color: var(--ec-detail-color, var(--bs-secondary-color));
+    display: -webkit-box;
     line-height: 1.3;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
 }
 
 .ec-configurable-thumbnail,
@@ -451,6 +535,15 @@
 
 .ec-configurable-mode-detailed .ec-configurable-name {
     margin-bottom: 0.2rem;
+}
+
+.ec-configurable-mode-compact .ec-configurable-content {
+    padding-right: 1.65rem;
+}
+
+.ec-configurable-mode-compact .ec-configurable-name a {
+    line-clamp: 3;
+    -webkit-line-clamp: 3;
 }
 
 .ec-hourglass-configurable-scroll.ec-has-card-background-male .ec-hourglass-configurable .wt-chart-box.ec-configurable-chart-box.ec-card-sex-male {
@@ -501,4 +594,327 @@
 .ec-configurable-single-parent-row {
     align-items: center;
     display: flex;
+}
+
+.ec-coordinate-preview {
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+}
+
+.ec-coordinate-preview.ec-chart-background-default {
+    --ec-coordinate-preview-surface: var(--bs-body-bg);
+}
+
+.ec-coordinate-preview.ec-chart-background-custom {
+    --ec-coordinate-preview-surface: var(--ec-chart-background-custom, var(--bs-body-bg));
+}
+
+.ec-coordinate-preview.ec-chart-grid-off {
+    --ec-coordinate-preview-grid-image: none;
+}
+
+.ec-coordinate-preview.ec-chart-grid-subtle {
+    --ec-coordinate-preview-grid-image:
+        linear-gradient(to right, rgba(123, 147, 176, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(123, 147, 176, 0.10) 1px, transparent 1px);
+}
+
+.ec-coordinate-preview.ec-chart-grid-visible {
+    --ec-coordinate-preview-grid-image:
+        linear-gradient(to right, rgba(123, 147, 176, 0.18) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(123, 147, 176, 0.18) 1px, transparent 1px);
+}
+
+.ec-coordinate-preview-grid {
+    --ec-preview-cell-width: calc(var(--ec-card-width, var(--ec-card-min-width, 180px)) + 2.65rem);
+    --ec-preview-card-height: clamp(50px, calc(var(--ec-card-width, var(--ec-card-min-width, 180px)) * 0.24), 68px);
+    --ec-preview-label-height: 1.12rem;
+    --ec-preview-row-gap: 0.14rem;
+    --ec-preview-cell-height: calc(var(--ec-preview-card-height) + var(--ec-preview-row-gap));
+    --ec-preview-lane-gap: 0.42rem;
+    --ec-preview-root-anchor: 74%;
+    --ec-preview-spouse-anchor: 26%;
+    --ec-preview-pad-y: 0.45rem;
+    --ec-preview-pad-x: 0.65rem;
+    --ec-chart-background-custom: var(--bs-body-bg);
+    background-color: var(--ec-coordinate-preview-surface, var(--bs-body-bg));
+    background-image: var(--ec-coordinate-preview-grid-image, none);
+    background-repeat: repeat;
+    background-size: var(--ec-preview-cell-width) var(--ec-preview-cell-height);
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.75rem;
+    display: grid;
+    gap: 0;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(var(--ec-preview-columns, 1), var(--ec-preview-cell-width));
+    grid-template-rows: repeat(var(--ec-preview-logical-rows, 1), var(--ec-preview-label-height) var(--ec-preview-cell-height));
+    min-width: max-content;
+    padding: var(--ec-preview-pad-y) var(--ec-preview-pad-x);
+    position: relative;
+}
+
+.ec-coordinate-preview > .ec-coordinate-preview-grid.ec-chart-background-default {
+    background-color: var(--ec-coordinate-preview-surface, var(--bs-body-bg));
+}
+
+.ec-coordinate-preview > .ec-coordinate-preview-grid.ec-chart-background-custom {
+    background-color: var(--ec-coordinate-preview-surface, var(--ec-chart-background-custom, var(--bs-body-bg)));
+}
+
+.ec-coordinate-preview > .ec-coordinate-preview-grid.ec-chart-grid-off {
+    background-image: none;
+}
+
+.ec-coordinate-preview > .ec-coordinate-preview-grid.ec-chart-grid-subtle,
+.ec-coordinate-preview > .ec-coordinate-preview-grid.ec-chart-grid-visible {
+    background-image: var(--ec-coordinate-preview-grid-image, none);
+}
+
+.ec-coordinate-preview-connectors {
+    inset: 0;
+    pointer-events: none;
+    position: absolute;
+    z-index: 1;
+}
+
+.ec-coordinate-preview-line {
+    --ec-preview-connector-colour: color-mix(in srgb, var(--enhanced-charts-line-colour, #a6afba) 72%, white 28%);
+    --ec-preview-connector-stroke: max(1px, calc(var(--enhanced-charts-line-width, 2px) * 0.48));
+    background: var(--ec-preview-connector-colour);
+    border-radius: 999px;
+    box-shadow: none;
+    opacity: 0.62;
+    position: absolute;
+}
+
+.ec-coordinate-preview-line--h {
+    height: var(--ec-preview-connector-stroke);
+    left: calc(
+        var(--ec-preview-pad-x) +
+        ((var(--ec-line-col-start) - 1) * var(--ec-preview-cell-width)) +
+        ((var(--ec-line-anchor-start) / 100) * var(--ec-preview-cell-width))
+    );
+    top: calc(
+        var(--ec-preview-pad-y) +
+        ((var(--ec-line-row) - 1) * (var(--ec-preview-label-height) + var(--ec-preview-cell-height))) +
+        var(--ec-preview-label-height) +
+        (var(--ec-preview-cell-height) / 2)
+    );
+    transform: translateY(-50%);
+    width: calc(
+        ((var(--ec-line-col-end) - var(--ec-line-col-start)) * var(--ec-preview-cell-width)) +
+        (((var(--ec-line-anchor-end) - var(--ec-line-anchor-start)) / 100) * var(--ec-preview-cell-width))
+    );
+}
+
+.ec-coordinate-preview-line--v {
+    height: calc(
+        (var(--ec-line-row-end) - var(--ec-line-row-start)) *
+        (var(--ec-preview-label-height) + var(--ec-preview-cell-height))
+    );
+    left: calc(
+        var(--ec-preview-pad-x) +
+        ((var(--ec-line-col) - 1) * var(--ec-preview-cell-width)) +
+        ((var(--ec-line-anchor) / 100) * var(--ec-preview-cell-width))
+    );
+    top: calc(
+        var(--ec-preview-pad-y) +
+        ((var(--ec-line-row-start) - 1) * (var(--ec-preview-label-height) + var(--ec-preview-cell-height))) +
+        var(--ec-preview-label-height) +
+        (var(--ec-preview-cell-height) / 2)
+    );
+    transform: translateX(-50%);
+    width: var(--ec-preview-connector-stroke);
+}
+
+.ec-coordinate-preview-line--ancestor,
+.ec-coordinate-preview-line--descendant {
+    opacity: 0.66;
+}
+
+.ec-coordinate-preview-line--spouse {
+    --ec-preview-connector-colour: color-mix(in srgb, var(--enhanced-charts-line-colour, #a6afba) 58%, white 42%);
+    opacity: 0.46;
+}
+
+.ec-hourglass-configurable-scroll.ec-has-line-thickness .ec-coordinate-preview-line--h {
+    height: max(1px, calc(var(--enhanced-charts-line-width, 2px) * 0.68));
+}
+
+.ec-hourglass-configurable-scroll.ec-has-line-thickness .ec-coordinate-preview-line--v {
+    width: max(1px, calc(var(--enhanced-charts-line-width, 2px) * 0.68));
+}
+
+.ec-hourglass-configurable-scroll.ec-has-line-thickness .ec-coordinate-preview-line {
+    opacity: 0.76;
+    --ec-preview-connector-stroke: max(1px, calc(var(--enhanced-charts-line-width, 2px) * 0.68));
+}
+
+.ec-hourglass-configurable-scroll.ec-has-line-colour .ec-coordinate-preview-line {
+    --ec-preview-connector-colour: color-mix(in srgb, var(--enhanced-charts-line-colour) 78%, white 22%);
+}
+
+.ec-coordinate-preview .wt-chart-box.ec-configurable-chart-box {
+    align-items: center;
+    border-radius: 10px;
+    box-shadow: var(--ec-shadow);
+    box-sizing: border-box;
+    color: inherit;
+    display: flex;
+    height: var(--ec-preview-card-height);
+    width: var(--ec-card-width, var(--ec-card-min-width, 180px));
+    margin-inline: 0.08rem;
+    min-width: var(--ec-card-width, var(--ec-card-min-width, 180px));
+    max-width: var(--ec-card-width, var(--ec-card-min-width, 180px));
+    min-height: var(--ec-preview-card-height);
+    max-height: var(--ec-preview-card-height);
+    overflow: hidden;
+    padding: 0.16rem 0.34rem;
+    position: relative;
+    z-index: 1;
+}
+
+.ec-coordinate-preview .ec-configurable-actions {
+    position: absolute;
+    right: 0.1rem;
+    top: 0.1rem;
+    z-index: 5;
+}
+
+.ec-coordinate-preview .ec-configurable-actions-button {
+    align-items: center;
+    background: var(--bs-body-bg);
+    border-color: var(--bs-border-color);
+    border-radius: 999px;
+    display: inline-flex;
+    height: 1.1rem;
+    justify-content: center;
+    padding: 0.02rem;
+    width: 1.1rem;
+}
+
+.ec-coordinate-preview .ec-configurable-content {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+    justify-content: center;
+    gap: 0;
+    padding-right: 0.82rem;
+}
+
+.ec-coordinate-preview .ec-configurable-mode-compact .ec-configurable-content {
+    padding-right: 0.74rem;
+}
+
+.ec-coordinate-preview-card {
+    align-items: center;
+    display: flex;
+    height: var(--ec-preview-cell-height);
+    justify-content: center;
+    padding: 0.04rem 0.32rem;
+    position: relative;
+    z-index: 2;
+}
+
+.ec-coordinate-preview-extender {
+    align-items: center;
+    cursor: default;
+    display: flex;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+}
+
+.ec-coordinate-preview-extender .hourglass-arrow {
+    pointer-events: none;
+}
+
+.ec-coordinate-preview-extender .ec-coordinate-preview-extender-link {
+    align-items: center;
+    background: color-mix(in srgb, var(--bs-body-bg) 94%, white 6%);
+    border: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+    border-radius: 999px;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    cursor: pointer;
+    display: inline-flex;
+    justify-content: center;
+    min-height: 1rem;
+    min-width: 1rem;
+    padding: 0.08rem;
+    pointer-events: auto;
+}
+
+.ec-coordinate-preview-extender-ancestor {
+    inset-inline-end: -0.4rem;
+    justify-content: flex-end;
+}
+
+.ec-coordinate-preview-extender-descendant {
+    inset-inline-start: -0.4rem;
+    justify-content: flex-start;
+}
+
+.ec-coordinate-preview-extender-descendant .hourglass-arrow {
+    opacity: 0.9;
+}
+
+.ec-coordinate-preview-lane-root {
+    justify-content: flex-end;
+    padding-left: calc(0.48rem + var(--ec-preview-lane-gap));
+    padding-right: 0.38rem;
+}
+
+.ec-coordinate-preview-lane-spouse {
+    justify-content: flex-end;
+    padding-left: calc(0.48rem + var(--ec-preview-lane-gap));
+    padding-right: 0.38rem;
+}
+
+.ec-coordinate-preview-lane-ancestor,
+.ec-coordinate-preview-lane-descendant {
+    justify-content: center;
+    padding-left: calc(0.36rem + var(--ec-preview-lane-gap));
+    padding-right: 0.14rem;
+}
+
+.ec-coordinate-preview-label {
+    align-self: end;
+    background: color-mix(in srgb, var(--ec-coordinate-preview-surface, var(--bs-body-bg)) 92%, transparent);
+    border-bottom: 1px solid var(--bs-border-color-translucent, rgba(0, 0, 0, 0.125));
+    justify-self: end;
+    margin-right: 0.3rem;
+    max-width: calc(var(--ec-preview-cell-width) - 0.7rem);
+    padding: 0.06rem 0.22rem 0.04rem;
+    padding-top: 0;
+    position: relative;
+    text-align: right;
+    width: calc(var(--ec-preview-cell-width) - 0.7rem);
+    z-index: 4;
+}
+
+.ec-coordinate-preview .ec-configurable-thumbnail,
+.ec-coordinate-preview .ec-configurable-thumbnail img {
+    border-radius: 6px;
+    height: 36px;
+    margin-inline-end: 0.2rem;
+    width: 36px;
+}
+
+.ec-coordinate-preview .ec-configurable-name a {
+    font-size: 0.92em;
+    line-height: 1.05;
+}
+
+.ec-coordinate-preview .ec-configurable-detail {
+    font-size: 0.68rem;
+    line-height: 1.04;
+}
+
+.ec-coordinate-preview .ec-configurable-mode-detailed .ec-configurable-name {
+    margin-bottom: 0.02rem;
 }

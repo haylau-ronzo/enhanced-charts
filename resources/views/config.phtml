@@ -27,6 +27,8 @@ use Fisharebest\Webtrees\Tree;
  * @var array<string,string> $text_alignment_options
  * @var array<string,string> $card_vertical_alignment_options
  * @var array<string,string> $card_size_options
+ * @var array<string,string> $chart_background_mode_options
+ * @var array<string,string> $chart_grid_lines_options
  * @var array<string,string> $font_size_options
  * @var array<string,string> $male_card_background_options
  * @var array<string,string> $female_card_background_options
@@ -61,6 +63,9 @@ $field_labels = [
     'text_alignment'         => I18N::translate('Text alignment'),
     'card_vertical_alignment'=> I18N::translate('Card vertical alignment'),
     'card_size'              => I18N::translate('Card size'),
+    'chart_background_mode'  => I18N::translate('Chart background'),
+    'chart_background_custom'=> I18N::translate('Custom chart background colour'),
+    'chart_grid_lines'       => I18N::translate('Chart grid lines'),
     'font_size'              => I18N::translate('Font size'),
     'male_card_background'   => I18N::translate('Male card background'),
     'male_card_background_custom' => I18N::translate('Custom male card background'),
@@ -159,8 +164,8 @@ $render_color_inputs = static function (string $name, string $value, string $pla
         <?= I18N::translate('Ancestor generations') ?>
         <span
             class="ms-1 d-inline-flex align-items-center text-body-secondary"
-            title="<?= e(I18N::translate('Includes the root person. For example, 4 shows the root plus 3 ancestor generations.')) ?>"
-            aria-label="<?= e(I18N::translate('Includes the root person. For example, 4 shows the root plus 3 ancestor generations.')) ?>"
+            title="<?= e(I18N::translate('Generations above the selected root person. 1 shows parents, 2 shows parents and grandparents, 3 shows parents, grandparents, and great-grandparents.')) ?>"
+            aria-label="<?= e(I18N::translate('Generations above the selected root person. 1 shows parents, 2 shows parents and grandparents, 3 shows parents, grandparents, and great-grandparents.')) ?>"
         >
             <?= view('icons/information') ?>
         </span>
@@ -176,8 +181,8 @@ $render_color_inputs = static function (string $name, string $value, string $pla
         <?= I18N::translate('Descendant generations') ?>
         <span
             class="ms-1 d-inline-flex align-items-center text-body-secondary"
-            title="<?= e(I18N::translate('Counts descendant generations below the root person.')) ?>"
-            aria-label="<?= e(I18N::translate('Counts descendant generations below the root person.')) ?>"
+            title="<?= e(I18N::translate('Generations below the selected root person. 1 shows children and 2 shows children and grandchildren.')) ?>"
+            aria-label="<?= e(I18N::translate('Generations below the selected root person. 1 shows children and 2 shows children and grandchildren.')) ?>"
         >
             <?= view('icons/information') ?>
         </span>
@@ -205,6 +210,7 @@ $render_color_inputs = static function (string $name, string $value, string $pla
     </div>
 </div>
 
+<?php if (false) : ?>
 <div class="row mb-3" data-enhanced-field="include_siblings">
     <label class="col-sm-3 col-form-label" for="include-siblings">
         <?= I18N::translate('Include siblings') ?>
@@ -221,6 +227,7 @@ $render_color_inputs = static function (string $name, string $value, string $pla
         <div class="form-text" data-enhanced-status></div>
     </div>
 </div>
+<?php endif ?>
 
 <div class="row mb-3" data-enhanced-field="name_display">
     <label class="col-sm-3 col-form-label" for="name-display">
@@ -318,6 +325,41 @@ $render_color_inputs = static function (string $name, string $value, string $pla
     <label class="col-sm-3 col-form-label" for="card-size"><?= I18N::translate('Card size') ?></label>
     <div class="col-sm-9">
         <?= view('components/select', ['name' => 'card_size', 'id' => 'card-size', 'selected' => $settings['card_size'], 'options' => $card_size_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="chart_background_mode">
+    <label class="col-sm-3 col-form-label" for="chart-background-mode">
+        <?= I18N::translate('Chart background') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Applies only to the coordinate-grid Enhanced Hourglass chart surface. Custom background colour does not affect cards, borders, or connectors.')) ?>"
+            aria-label="<?= e(I18N::translate('Applies only to the coordinate-grid Enhanced Hourglass chart surface. Custom background colour does not affect cards, borders, or connectors.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'chart_background_mode', 'id' => 'chart-background-mode', 'selected' => $settings['chart_background_mode'], 'options' => $chart_background_mode_options]) ?>
+        <?= $render_color_inputs('chart_background_custom', $settings['chart_background_custom'] ?? '', '#e4f1d8') ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="chart_grid_lines">
+    <label class="col-sm-3 col-form-label" for="chart-grid-lines">
+        <?= I18N::translate('Chart grid lines') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Applies only to the coordinate-grid Enhanced Hourglass grid-line overlay. Off hides all grid lines, while Subtle and Visible show progressively stronger grid lines.')) ?>"
+            aria-label="<?= e(I18N::translate('Applies only to the coordinate-grid Enhanced Hourglass grid-line overlay. Off hides all grid lines, while Subtle and Visible show progressively stronger grid lines.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'chart_grid_lines', 'id' => 'chart-grid-lines', 'selected' => $settings['chart_grid_lines'], 'options' => $chart_grid_lines_options]) ?>
         <div class="form-text" data-enhanced-status></div>
     </div>
 </div>

@@ -6,41 +6,618 @@ declare(strict_types=1);
  * @var array<string,mixed> $chart
  */
 
+$developer_mode = !empty($chart['developer_mode']);
+$coordinate_layout = is_array($chart['coordinate_layout'] ?? null) ? $chart['coordinate_layout'] : null;
+$chart_background_mode = (string) ($chart['chart_background_mode'] ?? 'default');
+$chart_grid_lines = (string) ($chart['chart_grid_lines'] ?? 'off');
+$chart_background_custom = (string) ($chart['style']['variables']['--ec-chart-background-custom'] ?? '');
+$generation_override_links = is_array($chart['generation_override_links'] ?? null) ? $chart['generation_override_links'] : [];
+$branch_override_url = static function (string $side, string $xref, bool $collapse = false) use ($generation_override_links): string {
+    if ($xref === '') {
+        return '';
+    }
+
+    $request_uri = is_string($generation_override_links['request_uri'] ?? null) ? $generation_override_links['request_uri'] : '';
+    $query_key = is_string($generation_override_links[$side . '_branch_query_key'] ?? null) ? $generation_override_links[$side . '_branch_query_key'] : '';
+    $expanded_xrefs = is_array($generation_override_links[$side . '_expanded_xrefs'] ?? null) ? $generation_override_links[$side . '_expanded_xrefs'] : [];
+
+    if ($request_uri === '' || $query_key === '') {
+        return '';
+    }
+
+    $parts = parse_url($request_uri);
+    $path = is_string($parts['path'] ?? null) ? $parts['path'] : '';
+
+    if ($path === '') {
+        return '';
+    }
+
+    $query = [];
+    if (is_string($parts['query'] ?? null) && $parts['query'] !== '') {
+        parse_str($parts['query'], $query);
+    }
+
+    $branch_xrefs = array_values(array_unique(array_filter(
+        array_filter($expanded_xrefs, static fn (mixed $value): bool => is_string($value) && $value !== '')
+    )));
+
+    if ($collapse) {
+        $branch_xrefs = array_values(array_filter(
+            $branch_xrefs,
+            static fn (string $value): bool => $value !== $xref
+        ));
+    } else {
+        $branch_xrefs[] = $xref;
+        $branch_xrefs = array_values(array_unique($branch_xrefs));
+    }
+
+    if ($branch_xrefs === []) {
+        unset($query[$query_key]);
+    } else {
+        $query[$query_key] = implode(',', $branch_xrefs);
+    }
+
+    $url = $path;
+    $query_string = http_build_query($query);
+    if ($query_string !== '') {
+        $url .= '?' . $query_string;
+    }
+
+    if (is_string($parts['fragment'] ?? null) && $parts['fragment'] !== '') {
+        $url .= '#' . $parts['fragment'];
+    }
+
+    return $url;
+};
+
 ?>
 <div
     class="<?= e(implode(' ', $chart['style']['wrapper_classes'])) ?>"
     data-ec-menu-overlay-mode="portal"
     <?= $chart['style']['style_attr'] !== '' ? ' style="' . e($chart['style']['style_attr']) . '"' : '' ?>
 >
-    <div class="d-flex wt-chart-hourglass ec-hourglass-configurable">
-        <?= $this->renderTemplate('enhanced-hourglass-configurable-root-families', ['families' => $chart['root_families']]) ?>
+    <?php if (is_array($coordinate_layout)) : ?>
+        <?php
+        $preview_cards = [];
+        $min_col = 0;
+        $max_col = 0;
+        $min_row = 0;
+        $max_row = 0;
 
-        <div class="align-self-center ec-configurable-root-lane">
-            <?php foreach ($chart['siblings'] as $sibling) : ?>
-                <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $sibling]) ?>
-            <?php endforeach ?>
+        $track_bounds = static function (int $col, int $row) use (&$min_col, &$max_col, &$min_row, &$max_row): void {
+            $min_col = min($min_col, $col);
+            $max_col = max($max_col, $col);
+            $min_row = min($min_row, $row);
+            $max_row = max($max_row, $row);
+        };
 
-            <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $chart['root']]) ?>
+        $add_card = static function (array $card, int $col, int $row, string $role = '', string $lane = '', array $meta = []) use (&$preview_cards, $track_bounds): void {
+            $track_bounds($col, $row);
+            $preview_cards[] = [
+                'card' => $card,
+                'col'  => $col,
+                'row'  => $row,
+                'role' => $role,
+                'lane' => $lane,
+                'meta' => $meta,
+            ];
+        };
 
-            <?php foreach ($chart['root_families'] as $family) : ?>
-                <?php foreach ($family['spouses'] as $spouse) : ?>
-                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $spouse]) ?>
+        $add_descendants = null;
+        $add_descendants = static function (array $nodes) use (&$add_descendants, $add_card): void {
+            foreach ($nodes as $node) {
+                if (is_array($node['card'] ?? null)) {
+                    $add_card(
+                        $node['card'],
+                        (int) ($node['col'] ?? 0),
+                        (int) ($node['row'] ?? 0),
+                        'descendant',
+                        (string) ($node['lane'] ?? 'descendant'),
+                        [
+                            'has_more_descendants' => (bool) ($node['has_more_descendants'] ?? false),
+                        ]
+                    );
+                }
+
+                if (is_array($node['descendants'] ?? null)) {
+                    $add_descendants($node['descendants']);
+                }
+            }
+        };
+
+        if (is_array($coordinate_layout['root']['card'] ?? null)) {
+            $add_card(
+                $coordinate_layout['root']['card'],
+                (int) ($coordinate_layout['root']['col'] ?? 0),
+                (int) ($coordinate_layout['root']['row'] ?? 0),
+                'root',
+                (string) ($coordinate_layout['root']['lane'] ?? 'root')
+            );
+        }
+
+        foreach (($coordinate_layout['ancestors']['cards'] ?? []) as $ancestor) {
+            if (is_array($ancestor['card'] ?? null)) {
+                $add_card(
+                    $ancestor['card'],
+                    (int) ($ancestor['col'] ?? 0),
+                    (int) ($ancestor['row'] ?? 0),
+                    'ancestor',
+                    (string) ($ancestor['lane'] ?? 'ancestor'),
+                    [
+                        'has_more_parents'   => (bool) ($ancestor['has_more_parents'] ?? false),
+                        'parent_family_xref' => (string) ($ancestor['parent_family_xref'] ?? ''),
+                    ]
+                );
+            }
+        }
+
+        foreach (($coordinate_layout['root_family_bands'] ?? []) as $band) {
+            $band_start_row = (int) ($band['band_start_row'] ?? 0);
+            $band_end_row   = (int) ($band['band_end_row'] ?? $band_start_row);
+            $children       = $band['children'] ?? [];
+            $has_children   = is_array($children) && $children !== [];
+            $has_spouse     = is_array($band['spouse_card'] ?? null);
+
+            $track_bounds(-1, $band_start_row);
+            $track_bounds(-1, $band_end_row);
+
+            if ($has_spouse) {
+                $add_card(
+                    $band['spouse_card'],
+                    (int) ($band['spouse_col'] ?? 0),
+                    (int) ($band['spouse_row'] ?? $band_start_row),
+                    'spouse',
+                    (string) ($band['spouse_lane'] ?? 'spouse')
+                );
+            }
+
+            if ($has_children) {
+                $add_descendants($children);
+            }
+        }
+
+        $grid_col_offset = 1 - $min_col;
+        $grid_columns    = $max_col - $min_col + 1;
+        $logical_rows    = $max_row - $min_row + 1;
+        $grid_rows       = ($logical_rows * 2) + 1;
+        $grid_col_for    = static fn (int $col): int => $col + $grid_col_offset;
+        $grid_row_for    = static fn (int $row): int => (($row - $min_row) * 2) + 2;
+        $root_col = (int) ($coordinate_layout['root']['col'] ?? 0);
+        $root_row = (int) ($coordinate_layout['root']['row'] ?? 0);
+        $connector_edges = array_values(array_filter(
+            $chart['coordinate_edges'] ?? [],
+            static fn (mixed $edge): bool => is_array($edge)
+        ));
+        $band_meta = [];
+        foreach (($coordinate_layout['root_family_bands'] ?? []) as $band) {
+            if (is_array($band)) {
+                $band_meta[(string) ($band['family_xref'] ?? '')] = [
+                    'has_spouse_card' => is_array($band['spouse_card'] ?? null),
+                ];
+            }
+        }
+
+        $connector_lines = [];
+        $logical_row_for = static fn (int $row): int => ($row - $min_row) + 1;
+        $add_hline = static function (
+            string $type,
+            int $logical_row,
+            int $col_a,
+            float $anchor_a,
+            int $col_b,
+            float $anchor_b,
+            array $meta = []
+        ) use (&$connector_lines): void {
+            $start_col    = $col_a;
+            $start_anchor = $anchor_a;
+            $end_col      = $col_b;
+            $end_anchor   = $anchor_b;
+            $swapped      = false;
+            $trunk_end    = is_string($meta['trunk_end'] ?? null) ? $meta['trunk_end'] : '';
+            $arm_role     = is_string($meta['arm_role'] ?? null) ? $meta['arm_role'] : '';
+
+            if ($start_col > $end_col || ($start_col === $end_col && $start_anchor > $end_anchor)) {
+                $start_col    = $col_b;
+                $start_anchor = $anchor_b;
+                $end_col      = $col_a;
+                $end_anchor   = $anchor_a;
+                $swapped      = true;
+            }
+
+            if ($start_col === $end_col && abs($end_anchor - $start_anchor) < 0.01) {
+                return;
+            }
+
+            if ($swapped && $trunk_end !== '') {
+                $trunk_end = $trunk_end === 'start' ? 'end' : 'start';
+            }
+
+            $connector_lines[] = [
+                'type'         => $type,
+                'orientation'  => 'h',
+                'logical_row'  => $logical_row,
+                'col_start'    => $start_col,
+                'anchor_start' => $start_anchor,
+                'col_end'      => $end_col,
+                'anchor_end'   => $end_anchor,
+                'trunk_end'    => $trunk_end,
+                'arm_role'     => $arm_role,
+            ];
+        };
+        $add_vline = static function (
+            string $type,
+            int $col,
+            float $anchor,
+            int $logical_row_a,
+            int $logical_row_b
+        ) use (&$connector_lines): void {
+            $row_start = min($logical_row_a, $logical_row_b);
+            $row_end   = max($logical_row_a, $logical_row_b);
+
+            if ($row_start === $row_end) {
+                return;
+            }
+
+            $connector_lines[] = [
+                'type'          => $type,
+                'orientation'   => 'v',
+                'col'           => $col,
+                'anchor'        => $anchor,
+                'logical_start' => $row_start,
+                'logical_end'   => $row_end,
+            ];
+        };
+        $card_edge_anchor = static function (string $lane, string $direction): float {
+            if ($direction === 'right') {
+                return match ($lane) {
+                    'root'      => 88.0,
+                    'ancestor'  => 82.0,
+                    'descendant'=> 82.0,
+                    'spouse'    => 88.0,
+                    default     => 82.0,
+                };
+            }
+
+            return match ($lane) {
+                'root'       => 42.0,
+                'ancestor'   => 30.0,
+                'descendant' => 30.0,
+                'spouse'     => 42.0,
+                default      => 30.0,
+            };
+        };
+        $trunk_anchor = static function (string $type): float {
+            return match ($type) {
+                'ancestor'   => 8.0,
+                'descendant' => 106.0,
+                'spouse'     => 6.0,
+                default      => 50.0,
+            };
+        };
+        $edge_groups = [];
+
+        foreach ($connector_edges as $edge) {
+            $type      = (string) ($edge['type'] ?? '');
+            $group_key = (string) ($edge['group_key'] ?? ($type . ':' . count($edge_groups)));
+            $edge_groups[$type][$group_key][] = $edge;
+        }
+
+        $rows_for_edges = static function (array $edges, string $key): array {
+            return array_map(static fn (array $edge): int => (int) ($edge[$key] ?? 0), $edges);
+        };
+
+        foreach ($edge_groups['root_to_parent'] ?? [] as $edges) {
+            $first       = $edges[0];
+            $from_col    = $grid_col_for((int) ($first['from_col'] ?? $root_col));
+            $from_row    = $logical_row_for((int) ($first['from_row'] ?? $root_row));
+            $target_col  = $grid_col_for((int) ($first['to_col'] ?? $root_col + 1));
+            $target_rows = array_map($logical_row_for, $rows_for_edges($edges, 'to_row'));
+            $trunk       = $trunk_anchor('ancestor');
+
+            $add_hline(
+                'ancestor',
+                $from_row,
+                $from_col,
+                $card_edge_anchor((string) ($first['from_lane'] ?? 'root'), 'right'),
+                $target_col,
+                $trunk,
+                ['trunk_end' => 'end', 'arm_role' => 'source']
+            );
+            $add_vline('ancestor', $target_col, $trunk, min(min($target_rows), $from_row), max(max($target_rows), $from_row));
+
+            foreach ($target_rows as $target_row) {
+                $arm_role = count($target_rows) === 1
+                    ? 'single'
+                    : ($target_row === min($target_rows) ? 'first' : ($target_row === max($target_rows) ? 'last' : 'middle'));
+                $add_hline(
+                    'ancestor',
+                    $target_row,
+                    $target_col,
+                    $trunk,
+                    $target_col,
+                    $card_edge_anchor((string) ($first['to_lane'] ?? 'ancestor'), 'left'),
+                    ['trunk_end' => 'start', 'arm_role' => $arm_role]
+                );
+            }
+        }
+
+        foreach ($edge_groups['ancestor_parent_child'] ?? [] as $edges) {
+            $first       = $edges[0];
+            $from_col    = $grid_col_for((int) ($first['from_col'] ?? 0));
+            $from_row    = $logical_row_for((int) ($first['from_row'] ?? 0));
+            $target_col  = $grid_col_for((int) ($first['to_col'] ?? 1));
+            $target_rows = array_map($logical_row_for, $rows_for_edges($edges, 'to_row'));
+            $trunk       = $trunk_anchor('ancestor');
+
+            $add_hline(
+                'ancestor',
+                $from_row,
+                $from_col,
+                $card_edge_anchor((string) ($first['from_lane'] ?? 'ancestor'), 'right'),
+                $target_col,
+                $trunk,
+                ['trunk_end' => 'end', 'arm_role' => 'source']
+            );
+            $add_vline('ancestor', $target_col, $trunk, min(min($target_rows), $from_row), max(max($target_rows), $from_row));
+
+            foreach ($target_rows as $target_row) {
+                $arm_role = count($target_rows) === 1
+                    ? 'single'
+                    : ($target_row === min($target_rows) ? 'first' : ($target_row === max($target_rows) ? 'last' : 'middle'));
+                $add_hline(
+                    'ancestor',
+                    $target_row,
+                    $target_col,
+                    $trunk,
+                    $target_col,
+                    $card_edge_anchor((string) ($first['to_lane'] ?? 'ancestor'), 'left'),
+                    ['trunk_end' => 'start', 'arm_role' => $arm_role]
+                );
+            }
+        }
+
+        foreach ($edge_groups['root_to_family'] ?? [] as $edges) {
+            $first    = $edges[0];
+            $from_col = $grid_col_for((int) ($first['from_col'] ?? $root_col));
+            $from_row = $logical_row_for((int) ($first['from_row'] ?? $root_row));
+            $to_col   = $grid_col_for((int) ($first['to_col'] ?? $root_col));
+            $to_rows  = array_map($logical_row_for, $rows_for_edges($edges, 'to_row'));
+            $trunk    = $trunk_anchor('spouse');
+
+            $add_hline(
+                'spouse',
+                $from_row,
+                $to_col,
+                $trunk,
+                $from_col,
+                $card_edge_anchor((string) ($first['from_lane'] ?? 'root'), 'left'),
+                ['trunk_end' => 'start', 'arm_role' => 'source']
+            );
+            $add_vline('spouse', $to_col, $trunk, min(min($to_rows), $from_row), max(max($to_rows), $from_row));
+
+            foreach ($edges as $edge) {
+                $family_xref = (string) ($edge['family_xref'] ?? '');
+                $to_row      = $logical_row_for((int) ($edge['to_row'] ?? $root_row));
+
+                if (($band_meta[$family_xref]['has_spouse_card'] ?? false) === true) {
+                    $add_hline(
+                        'spouse',
+                        $to_row,
+                        $to_col,
+                        $trunk,
+                        $to_col,
+                        $card_edge_anchor((string) ($edge['to_lane'] ?? 'spouse'), 'left'),
+                        ['trunk_end' => 'start', 'arm_role' => 'single']
+                    );
+                }
+            }
+        }
+
+        foreach ($edge_groups['family_to_child'] ?? [] as $edges) {
+            $first       = $edges[0];
+            $from_col    = $grid_col_for((int) ($first['from_col'] ?? 0));
+            $from_row    = $logical_row_for((int) ($first['from_row'] ?? 0));
+            $target_col  = $grid_col_for((int) ($first['to_col'] ?? -1));
+            $target_rows = array_map($logical_row_for, $rows_for_edges($edges, 'to_row'));
+            $trunk       = $trunk_anchor('descendant');
+
+            $add_hline(
+                'descendant',
+                $from_row,
+                $target_col,
+                $trunk,
+                $from_col,
+                $card_edge_anchor((string) ($first['from_lane'] ?? 'spouse'), 'left'),
+                ['trunk_end' => 'start', 'arm_role' => 'source']
+            );
+            $add_vline('descendant', $target_col, $trunk, min(min($target_rows), $from_row), max(max($target_rows), $from_row));
+
+            foreach ($target_rows as $target_row) {
+                $arm_role = count($target_rows) === 1
+                    ? 'single'
+                    : ($target_row === min($target_rows) ? 'first' : ($target_row === max($target_rows) ? 'last' : 'middle'));
+                $add_hline(
+                    'descendant',
+                    $target_row,
+                    $target_col,
+                    $card_edge_anchor((string) ($first['to_lane'] ?? 'descendant'), 'right'),
+                    $target_col,
+                    $trunk,
+                    ['trunk_end' => 'end', 'arm_role' => $arm_role]
+                );
+            }
+        }
+
+        foreach ($edge_groups['child_to_descendant'] ?? [] as $edges) {
+            $first       = $edges[0];
+            $from_col    = $grid_col_for((int) ($first['from_col'] ?? 0));
+            $from_row    = $logical_row_for((int) ($first['from_row'] ?? 0));
+            $target_col  = $grid_col_for((int) ($first['to_col'] ?? -1));
+            $target_rows = array_map($logical_row_for, $rows_for_edges($edges, 'to_row'));
+            $trunk       = $trunk_anchor('descendant');
+
+            $add_hline(
+                'descendant',
+                $from_row,
+                $target_col,
+                $trunk,
+                $from_col,
+                $card_edge_anchor((string) ($first['from_lane'] ?? 'descendant'), 'left'),
+                ['trunk_end' => 'start', 'arm_role' => 'source']
+            );
+            $add_vline('descendant', $target_col, $trunk, min(min($target_rows), $from_row), max(max($target_rows), $from_row));
+
+            foreach ($target_rows as $target_row) {
+                $arm_role = count($target_rows) === 1
+                    ? 'single'
+                    : ($target_row === min($target_rows) ? 'first' : ($target_row === max($target_rows) ? 'last' : 'middle'));
+                $add_hline(
+                    'descendant',
+                    $target_row,
+                    $target_col,
+                    $card_edge_anchor((string) ($first['to_lane'] ?? 'descendant'), 'right'),
+                    $target_col,
+                    $trunk,
+                    ['trunk_end' => 'end', 'arm_role' => $arm_role]
+                );
+            }
+        }
+        ?>
+        <section
+            class="wt-chart-hourglass ec-hourglass-configurable ec-coordinate-preview ec-chart-background-<?= e($chart_background_mode) ?> ec-chart-grid-<?= e($chart_grid_lines) ?>"
+            style="<?= $chart_background_custom !== '' ? '--ec-chart-background-custom: ' . e($chart_background_custom) . ';' : '' ?>"
+        >
+            <div
+                class="ec-coordinate-preview-grid ec-chart-background-<?= e($chart_background_mode) ?> ec-chart-grid-<?= e($chart_grid_lines) ?>"
+                style="
+                    --ec-preview-columns: <?= e((string) $grid_columns) ?>;
+                    --ec-preview-rows: <?= e((string) $grid_rows) ?>;
+                    --ec-preview-logical-rows: <?= e((string) $logical_rows) ?>;
+                    <?= $chart_background_custom !== '' ? '--ec-chart-background-custom: ' . e($chart_background_custom) . ';' : '' ?>
+                "
+            >
+                <div class="ec-coordinate-preview-connectors" aria-hidden="true">
+                    <?php foreach ($connector_lines as $line) : ?>
+                        <?php if ($line['orientation'] === 'h') : ?>
+                            <div
+                                class="ec-coordinate-preview-line ec-coordinate-preview-line--h ec-coordinate-preview-line--<?= e($line['type']) ?>"
+                                style="
+                                    --ec-line-row: <?= e((string) $line['logical_row']) ?>;
+                                    --ec-line-col-start: <?= e((string) $line['col_start']) ?>;
+                                    --ec-line-anchor-start: <?= e((string) $line['anchor_start']) ?>;
+                                    --ec-line-col-end: <?= e((string) $line['col_end']) ?>;
+                                    --ec-line-anchor-end: <?= e((string) $line['anchor_end']) ?>;
+                                "
+                            ></div>
+                        <?php else : ?>
+                            <div
+                                class="ec-coordinate-preview-line ec-coordinate-preview-line--v ec-coordinate-preview-line--<?= e($line['type']) ?>"
+                                style="
+                                    --ec-line-col: <?= e((string) $line['col']) ?>;
+                                    --ec-line-anchor: <?= e((string) $line['anchor']) ?>;
+                                    --ec-line-row-start: <?= e((string) $line['logical_start']) ?>;
+                                    --ec-line-row-end: <?= e((string) $line['logical_end']) ?>;
+                                "
+                            ></div>
+                        <?php endif ?>
+                    <?php endforeach ?>
+                </div>
+
+                <?php foreach ($preview_cards as $preview_card) : ?>
+                    <?php
+                    $card_meta = is_array($preview_card['meta'] ?? null) ? $preview_card['meta'] : [];
+                    $card_xref = is_string($preview_card['card']['xref'] ?? null) ? $preview_card['card']['xref'] : '';
+                    $expanded_ancestor_xrefs = is_array($generation_override_links['ancestor_expanded_xrefs'] ?? null) ? $generation_override_links['ancestor_expanded_xrefs'] : [];
+                    $expanded_descendant_xrefs = is_array($generation_override_links['descendant_expanded_xrefs'] ?? null) ? $generation_override_links['descendant_expanded_xrefs'] : [];
+                    $ancestor_expanded = $card_xref !== '' && in_array($card_xref, $expanded_ancestor_xrefs, true);
+                    $descendant_expanded = $card_xref !== '' && in_array($card_xref, $expanded_descendant_xrefs, true);
+                    $has_more_parents = !empty($card_meta['has_more_parents']) && is_string($card_meta['parent_family_xref'] ?? null) && ($card_meta['parent_family_xref'] ?? '') !== '';
+                    $ancestor_override_url = $ancestor_expanded
+                        ? $branch_override_url('ancestor', $card_xref, true)
+                        : ($has_more_parents ? $branch_override_url('ancestor', $card_xref) : '');
+                    $has_more_descendants = !empty($card_meta['has_more_descendants']);
+                    $descendant_override_url = $descendant_expanded
+                        ? $branch_override_url('descendant', $card_xref, true)
+                        : ($has_more_descendants ? $branch_override_url('descendant', $card_xref) : '');
+                    ?>
+                    <div
+                        class="ec-coordinate-preview-card ec-coordinate-preview-card-<?= e($preview_card['role']) ?> ec-coordinate-preview-lane-<?= e($preview_card['lane'] !== '' ? $preview_card['lane'] : $preview_card['role']) ?>"
+                        style="
+                            grid-column: <?= e((string) ($preview_card['col'] + $grid_col_offset)) ?>;
+                            grid-row: <?= e((string) $grid_row_for($preview_card['row'])) ?>;
+                        "
+                    >
+                        <?php if (($has_more_descendants || $descendant_expanded) && $descendant_override_url !== '') : ?>
+                            <div
+                                class="ec-coordinate-preview-extender ec-coordinate-preview-extender-descendant"
+                                title="<?= e($descendant_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse expanded descendants') : Fisharebest\Webtrees\I18N::translate('More descendants available — show one more generation')) ?>"
+                                aria-label="<?= e($descendant_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse expanded descendants') : Fisharebest\Webtrees\I18N::translate('More descendants available — show one more generation')) ?>"
+                            >
+                                <a class="hourglass-arrow ec-coordinate-preview-extender-link" href="<?= e($descendant_override_url) ?>">
+                                    <?= $descendant_expanded ? view('icons/arrow-right') : view('icons/arrow-left') ?>
+                                    <span class="visually-hidden"><?= e($descendant_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse descendant branch') : Fisharebest\Webtrees\I18N::translate('Show one more descendant generation')) ?></span>
+                                </a>
+                            </div>
+                        <?php endif ?>
+
+                        <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $preview_card['card']]) ?>
+
+                        <?php if (($has_more_parents || $ancestor_expanded) && $ancestor_override_url !== '') : ?>
+                            <div
+                                class="ec-coordinate-preview-extender ec-coordinate-preview-extender-ancestor"
+                                title="<?= e($ancestor_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse expanded ancestors') : Fisharebest\Webtrees\I18N::translate('More ancestors available — show one more generation')) ?>"
+                                aria-label="<?= e($ancestor_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse expanded ancestors') : Fisharebest\Webtrees\I18N::translate('More ancestors available — show one more generation')) ?>"
+                            >
+                                <a class="hourglass-arrow ec-coordinate-preview-extender-link" href="<?= e($ancestor_override_url) ?>">
+                                    <?= $ancestor_expanded ? view('icons/arrow-left') : view('icons/arrow-right') ?>
+                                    <span class="visually-hidden"><?= e($ancestor_expanded ? Fisharebest\Webtrees\I18N::translate('Collapse ancestor branch') : Fisharebest\Webtrees\I18N::translate('Show one more ancestor generation')) ?></span>
+                                </a>
+                            </div>
+                        <?php endif ?>
+                    </div>
                 <?php endforeach ?>
-            <?php endforeach ?>
-        </div>
+            </div>
+        </section>
+    <?php else : ?>
+        <div class="wt-chart-hourglass ec-hourglass-configurable ec-configurable-root-layout">
+            <div class="align-self-start ec-configurable-root-main">
+                <div class="ec-configurable-root-column">
+                <?php foreach ($chart['siblings'] as $sibling) : ?>
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $sibling]) ?>
+                <?php endforeach ?>
 
-        <?php if (is_array($chart['parents'])) : ?>
-            <?= $this->renderTemplate('enhanced-hourglass-configurable-parents', ['parents' => $chart['parents']]) ?>
-        <?php endif ?>
-    </div>
+                <div class="ec-configurable-root-anchor-row">
+                    <div class="ec-configurable-root-anchor">
+                        <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $chart['root']]) ?>
+                    </div>
+
+                    <?php if (is_array($chart['parents'])) : ?>
+                        <?= $this->renderTemplate('enhanced-hourglass-configurable-parents', ['parents' => $chart['parents']]) ?>
+                    <?php endif ?>
+                </div>
+                </div>
+            </div>
+
+            <?= $this->renderTemplate('enhanced-hourglass-configurable-root-families', ['families' => $chart['root_families']]) ?>
+        </div>
+    <?php endif ?>
 
     <div class="ec-person-actions-overlay" hidden aria-hidden="true"></div>
 </div>
+<?php if ($developer_mode && is_array($chart['coordinate_debug'] ?? null)) : ?>
+    <details class="mt-3">
+        <summary>Coordinate grid diagnostics</summary>
+        <pre class="small mb-0"><?= e((string) json_encode($chart['coordinate_debug'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)) ?></pre>
+    </details>
+<?php endif ?>
 <script>
 (() => {
   const currentScript = document.currentScript;
-  const block = currentScript?.previousElementSibling;
-  const wrapper = block instanceof HTMLElement ? block : null;
+  let wrapper = currentScript?.previousElementSibling instanceof HTMLElement ? currentScript.previousElementSibling : null;
+
+  while (wrapper instanceof HTMLElement && !wrapper.hasAttribute('data-ec-menu-overlay-mode')) {
+    wrapper = wrapper.previousElementSibling instanceof HTMLElement ? wrapper.previousElementSibling : null;
+  }
 
   if (!wrapper || wrapper.dataset.ecMenusBound === '1') {
     return;

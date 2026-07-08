@@ -61,8 +61,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         'chart_type'              => 'enhanced_hourglass',
         'chart_heading'           => 'chart_name',
         'root_xref'               => '',
-        'ancestor_generations'    => '4',
-        'descendant_generations'  => '3',
+        'ancestor_generations'    => '2',
+        'descendant_generations'  => '2',
         'include_spouses'         => '0',
         'include_siblings'        => '0',
         'person_box_mode'         => 'standard',
@@ -74,6 +74,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         'text_alignment'          => 'center',
         'card_vertical_alignment' => 'center',
         'card_size'               => 'normal',
+        'chart_background_mode'   => 'default',
+        'chart_background_custom' => '',
+        'chart_grid_lines'        => 'off',
         'font_size'               => 'theme_default',
         'male_card_background'    => 'theme_default',
         'male_card_background_custom' => '',
@@ -107,6 +110,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         'text_alignment'         => 'Text alignment',
         'card_vertical_alignment'=> 'Card vertical alignment',
         'card_size'              => 'Card size',
+        'chart_background_mode'  => 'Chart background',
+        'chart_background_custom'=> 'Custom chart background colour',
+        'chart_grid_lines'       => 'Chart grid lines',
         'font_size'              => 'Font size',
         'male_card_background'   => 'Male card background',
         'male_card_background_custom' => 'Custom male card background',
@@ -126,6 +132,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     ];
 
     private string $module_dir;
+    private const MAX_ANCESTOR_GENERATIONS = 4;
+    private const MAX_DESCENDANT_GENERATIONS = 3;
 
     public function __construct(string $module_dir)
     {
@@ -273,8 +281,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'tree'                   => $tree,
             'support_matrix'         => $this->supportMatrix(),
             'support_notes'          => $this->supportNotes(),
-            'ancestor_options'       => $this->numberOptions(2, 12),
-            'descendant_options'     => $this->numberOptions(1, 12),
+            'ancestor_options'       => $this->numberOptions(1, self::MAX_ANCESTOR_GENERATIONS),
+            'descendant_options'     => $this->numberOptions(1, self::MAX_DESCENDANT_GENERATIONS),
             'boolean_options'        => $this->booleanOptions(),
             'person_box_options'     => $this->personBoxOptions(),
             'name_display_options'   => $this->nameDisplayOptions(),
@@ -285,6 +293,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'text_alignment_options' => $this->textAlignmentOptions(),
             'card_vertical_alignment_options' => $this->cardVerticalAlignmentOptions(),
             'card_size_options'      => $this->cardSizeOptions(),
+            'chart_background_mode_options' => $this->chartBackgroundModeOptions(),
+            'chart_grid_lines_options' => $this->chartGridLinesOptions(),
             'font_size_options'      => $this->fontSizeOptions(),
             'male_card_background_options' => $this->cardBackgroundOptions(),
             'female_card_background_options' => $this->cardBackgroundOptions(),
@@ -335,8 +345,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'chart_type'             => $this->normalizeEnumSetting($posted_settings, 'chart_type', array_keys($this->chartOptions()), self::DEFAULTS['chart_type']),
             'chart_heading'          => $this->normalizeEnumSetting($posted_settings, 'chart_heading', array_keys($this->chartHeadingOptions()), $current['chart_heading']),
             'root_xref'              => $root_xref,
-            'ancestor_generations'   => $this->normalizeGenerationSetting($posted_settings, 'ancestor_generations', (int) $current['ancestor_generations'], 2),
-            'descendant_generations' => $this->normalizeGenerationSetting($posted_settings, 'descendant_generations', (int) $current['descendant_generations'], 1),
+            'ancestor_generations'   => $this->normalizeGenerationSetting($posted_settings, 'ancestor_generations', (int) $current['ancestor_generations'], 1, self::MAX_ANCESTOR_GENERATIONS),
+            'descendant_generations' => $this->normalizeGenerationSetting($posted_settings, 'descendant_generations', (int) $current['descendant_generations'], 1, self::MAX_DESCENDANT_GENERATIONS),
             'include_spouses'        => $this->normalizeBooleanPostedSetting($posted_settings, 'include_spouses', $current['include_spouses']),
             'include_siblings'       => $this->normalizeBooleanPostedSetting($posted_settings, 'include_siblings', $current['include_siblings']),
             'person_box_mode'        => $this->normalizeEnumSetting($posted_settings, 'person_box_mode', array_keys($this->personBoxOptions()), $current['person_box_mode']),
@@ -348,6 +358,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'text_alignment'         => $this->normalizeEnumSetting($posted_settings, 'text_alignment', array_keys($this->textAlignmentOptions()), $current['text_alignment']),
             'card_vertical_alignment'=> $this->normalizeEnumSetting($posted_settings, 'card_vertical_alignment', array_keys($this->cardVerticalAlignmentOptions()), $current['card_vertical_alignment']),
             'card_size'              => $this->normalizeEnumSetting($posted_settings, 'card_size', array_keys($this->cardSizeOptions()), $current['card_size']),
+            'chart_background_mode'  => $this->normalizeEnumSetting($posted_settings, 'chart_background_mode', array_keys($this->chartBackgroundModeOptions()), $current['chart_background_mode']),
+            'chart_background_custom'=> $this->normalizeHexColorSetting($posted_settings, 'chart_background_custom'),
+            'chart_grid_lines'       => $this->normalizeEnumSetting($posted_settings, 'chart_grid_lines', array_keys($this->chartGridLinesOptions()), $current['chart_grid_lines']),
             'font_size'              => $this->normalizeEnumSetting($posted_settings, 'font_size', array_keys($this->fontSizeOptions()), $current['font_size']),
             'male_card_background'   => $this->normalizeEnumSetting($posted_settings, 'male_card_background', array_keys($this->cardBackgroundOptions()), $current['male_card_background']),
             'male_card_background_custom' => $this->normalizeHexColorSetting($posted_settings, 'male_card_background_custom'),
@@ -423,10 +436,73 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             $settings['root_xref'] = $this->defaultXref($tree);
         }
 
+        $has_new_chart_background = array_key_exists('chart_background_mode', $saved_settings ?? []);
+        $has_new_chart_grid       = array_key_exists('chart_grid_lines', $saved_settings ?? []);
+        $has_new_chart_custom     = array_key_exists('chart_background_custom', $saved_settings ?? []);
+        $legacy_chart_paper       = $saved_settings['chart_paper_background'] ?? null;
+        $legacy_chart_paper_custom = $saved_settings['chart_paper_background_custom'] ?? '';
+
+        if (is_string($legacy_chart_paper) && (!$has_new_chart_background || !$has_new_chart_grid || !$has_new_chart_custom)) {
+            switch ($legacy_chart_paper) {
+                case 'subtle':
+                    if (!$has_new_chart_background) {
+                        $settings['chart_background_mode'] = self::DEFAULTS['chart_background_mode'];
+                    }
+                    if (!$has_new_chart_grid) {
+                        $settings['chart_grid_lines'] = 'subtle';
+                    }
+                    break;
+
+                case 'visible':
+                    if (!$has_new_chart_background) {
+                        $settings['chart_background_mode'] = self::DEFAULTS['chart_background_mode'];
+                    }
+                    if (!$has_new_chart_grid) {
+                        $settings['chart_grid_lines'] = 'visible';
+                    }
+                    break;
+
+                case 'custom':
+                    if (!$has_new_chart_background) {
+                        $settings['chart_background_mode'] = 'custom';
+                    }
+                    if (!$has_new_chart_grid) {
+                        $settings['chart_grid_lines'] = 'subtle';
+                    }
+                    if (!$has_new_chart_custom) {
+                        $settings['chart_background_custom'] = $legacy_chart_paper_custom;
+                    }
+                    break;
+
+                case 'off':
+                default:
+                    if (!$has_new_chart_background) {
+                        $settings['chart_background_mode'] = self::DEFAULTS['chart_background_mode'];
+                    }
+                    if (!$has_new_chart_grid) {
+                        $settings['chart_grid_lines'] = 'off';
+                    }
+                    break;
+            }
+        }
+
         $settings['chart_type'] = match ($settings['chart_type']) {
             'enhanced_hourglass', 'enhanced_hourglass_configurable', 'enhanced_hourglass_webtrees_layout' => 'enhanced_hourglass',
             default => 'enhanced_hourglass',
         };
+
+        $settings['ancestor_generations'] = $this->clampGenerationValue(
+            (int) $settings['ancestor_generations'],
+            1,
+            self::MAX_ANCESTOR_GENERATIONS
+        );
+        $settings['descendant_generations'] = $this->clampGenerationValue(
+            (int) $settings['descendant_generations'],
+            1,
+            self::MAX_DESCENDANT_GENERATIONS
+        );
+
+        $settings = $this->applyRequestGenerationOverrides($settings, $block_id);
 
         return $settings;
     }
@@ -618,10 +694,23 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     private function enhancedHourglassConfigurableChartData(Individual $individual, array $settings): array
     {
         $settings['_block_id'] = (string) ($settings['_block_id'] ?? '0');
+        $render_settings = $settings;
+        $render_settings['include_siblings'] = '0';
+        $render_settings['_ancestor_generation_cap'] = (string) self::MAX_ANCESTOR_GENERATIONS;
+        $render_settings['_descendant_generation_cap'] = (string) self::MAX_DESCENDANT_GENERATIONS;
         $renderer    = new WebtreesHourglassLayoutRenderer(new PersonBoxFormatter());
-        $chart       = $renderer->render($individual, $settings);
+        $chart       = $renderer->render($individual, $render_settings);
         $chart['style'] = $this->configurableStyleConfiguration($settings);
+        $chart['chart_background_mode'] = $settings['chart_background_mode'] ?? self::DEFAULTS['chart_background_mode'];
+        $chart['chart_grid_lines'] = $settings['chart_grid_lines'] ?? self::DEFAULTS['chart_grid_lines'];
         $chart['developer_mode'] = $settings['developer_mode'] === '1';
+        $chart['generation_override_links'] = [
+            'request_uri'                => $this->branchControlRequestUri(),
+            'ancestor_branch_query_key'  => $this->branchExpansionQueryKey((int) $settings['_block_id'], 'ancestor'),
+            'descendant_branch_query_key'=> $this->branchExpansionQueryKey((int) $settings['_block_id'], 'descendant'),
+            'ancestor_expanded_xrefs'    => $settings['_expanded_ancestor_xrefs'] ?? [],
+            'descendant_expanded_xrefs'  => $settings['_expanded_descendant_xrefs'] ?? [],
+        ];
         $custom_html = $this->renderTemplate('enhanced-hourglass-configurable', [
             'chart' => $chart,
         ]);
@@ -631,7 +720,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'ancestor_generations' => (int) $settings['ancestor_generations'],
             'descendant_generations' => (int) $settings['descendant_generations'],
             'include_spouses' => $settings['include_spouses'] === '1',
-            'include_siblings'=> $settings['include_siblings'] === '1',
+            'include_siblings'=> false,
             'person_box_mode' => $settings['person_box_mode'],
             'name_display'    => $settings['name_display'],
             'date_display'    => $settings['date_display'],
@@ -659,7 +748,6 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 I18N::translate('Ancestor generations') . ': ' . $settings['ancestor_generations'],
                 I18N::translate('Descendant generations') . ': ' . $settings['descendant_generations'],
                 I18N::translate('Include spouses') . ': ' . ($settings['include_spouses'] === '1' ? I18N::translate('Yes') : I18N::translate('No')),
-                I18N::translate('Include siblings') . ': ' . ($settings['include_siblings'] === '1' ? I18N::translate('Yes') : I18N::translate('No')),
             ],
             'chart_url'   => '',
             'full_chart'  => '',
@@ -709,6 +797,133 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'duplicates_avoided'             => $chart['stats']['duplicates_avoided'],
             ],
         ];
+    }
+
+    /**
+     * @param array<string,string> $settings
+     *
+     * @return array<string,string>
+     */
+    private function applyRequestGenerationOverrides(array $settings, int $block_id): array
+    {
+        $ancestor_key = $this->generationOverrideQueryKey($block_id, 'ancestor_generations');
+        $descendant_key = $this->generationOverrideQueryKey($block_id, 'descendant_generations');
+
+        if (isset($_GET[$ancestor_key]) && is_string($_GET[$ancestor_key])) {
+            $settings['ancestor_generations'] = $this->normalizeGenerationSetting(
+                [$ancestor_key => $_GET[$ancestor_key]],
+                $ancestor_key,
+                (int) $settings['ancestor_generations'],
+                1,
+                self::MAX_ANCESTOR_GENERATIONS
+            );
+        }
+
+        if (isset($_GET[$descendant_key]) && is_string($_GET[$descendant_key])) {
+            $settings['descendant_generations'] = $this->normalizeGenerationSetting(
+                [$descendant_key => $_GET[$descendant_key]],
+                $descendant_key,
+                (int) $settings['descendant_generations'],
+                1,
+                self::MAX_DESCENDANT_GENERATIONS
+            );
+        }
+
+        $settings['_expanded_ancestor_xrefs'] = $this->requestExpansionXrefs($block_id, 'ancestor');
+        $settings['_expanded_descendant_xrefs'] = $this->requestExpansionXrefs($block_id, 'descendant');
+
+        return $settings;
+    }
+
+    private function generationOverrideQueryKey(int $block_id, string $setting): string
+    {
+        return 'ec_block_' . $block_id . '_' . $setting;
+    }
+
+    private function branchExpansionQueryKey(int $block_id, string $side): string
+    {
+        return 'ec_block_' . $block_id . '_' . $side . '_branch';
+    }
+
+    private function branchControlRequestUri(): string
+    {
+        $request_uri = is_string($_SERVER['REQUEST_URI'] ?? null) ? $_SERVER['REQUEST_URI'] : '';
+
+        if (str_contains($request_uri, '/tree-page-block')) {
+            $referer = is_string($_SERVER['HTTP_REFERER'] ?? null) ? $_SERVER['HTTP_REFERER'] : '';
+
+            if ($referer !== '') {
+                return $referer;
+            }
+        }
+
+        return $request_uri;
+    }
+
+    /**
+     * @return array<int,string>
+     */
+    private function requestExpansionXrefs(int $block_id, string $side): array
+    {
+        $key = $this->branchExpansionQueryKey($block_id, $side);
+        $raw = $_GET[$key] ?? null;
+
+        if (!is_string($raw) || $raw === '') {
+            return [];
+        }
+
+        $parts = array_filter(array_map('trim', explode(',', $raw)), static fn (string $xref): bool => $xref !== '');
+
+        return array_values(array_unique($parts));
+    }
+
+    /**
+     * @param array<string,string> $settings
+     */
+    private function generationOverrideUrl(array $settings, string $setting, int $minimum): string
+    {
+        $block_id = (int) ($settings['_block_id'] ?? 0);
+        $request_uri = $_SERVER['REQUEST_URI'] ?? '';
+        $maximum = $setting === 'ancestor_generations'
+            ? self::MAX_ANCESTOR_GENERATIONS
+            : self::MAX_DESCENDANT_GENERATIONS;
+
+        if ($block_id <= 0 || !is_string($request_uri) || $request_uri === '') {
+            return '';
+        }
+
+        if ((int) ($settings[$setting] ?? $minimum) >= $maximum) {
+            return '';
+        }
+
+        $parts = parse_url($request_uri);
+        $path = is_string($parts['path'] ?? null) ? $parts['path'] : '';
+
+        if ($path === '') {
+            return '';
+        }
+
+        $query = [];
+        if (is_string($parts['query'] ?? null) && $parts['query'] !== '') {
+            parse_str($parts['query'], $query);
+        }
+
+        $query[$this->generationOverrideQueryKey($block_id, $setting)] = (string) min(
+            $maximum,
+            ((int) ($settings[$setting] ?? $minimum)) + 1
+        );
+
+        $url = $path;
+        $query_string = http_build_query($query);
+        if ($query_string !== '') {
+            $url .= '?' . $query_string;
+        }
+
+        if (is_string($parts['fragment'] ?? null) && $parts['fragment'] !== '') {
+            $url .= '#' . $parts['fragment'];
+        }
+
+        return $url;
     }
 
     private function missingChartData(string $chart_name): array
@@ -946,6 +1161,23 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         ];
     }
 
+    private function chartBackgroundModeOptions(): array
+    {
+        return [
+            'default' => I18N::translate('Default'),
+            'custom'  => I18N::translate('Custom'),
+        ];
+    }
+
+    private function chartGridLinesOptions(): array
+    {
+        return [
+            'off'     => I18N::translate('Off'),
+            'subtle'  => I18N::translate('Subtle'),
+            'visible' => I18N::translate('Visible'),
+        ];
+    }
+
     private function cardBackgroundOptions(): array
     {
         return [
@@ -1018,7 +1250,6 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'ancestor_generations',
                 'descendant_generations',
                 'include_spouses',
-                'include_siblings',
                 'person_box_mode',
                 'name_display',
                 'date_display',
@@ -1028,6 +1259,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'text_alignment',
                 'card_vertical_alignment',
                 'card_size',
+                'chart_background_mode',
+                'chart_background_custom',
+                'chart_grid_lines',
                 'font_size',
                 'male_card_background',
                 'male_card_background_custom',
@@ -1079,9 +1313,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             ],
             'enhanced_hourglass' => [
                 I18N::translate('Enhanced Hourglass is rendered module-side using a forked webtrees 2.2.6 Hourglass template subset so relationship layout stays close to the built-in chart while person-box formatting is controlled by this module.'),
-                I18N::translate('It supports separate ancestor and descendant generation settings, a spouse toggle, root-sibling inclusion, module person-box formatting, per-person chart actions, XREF visibility rules, and validated style settings for card text, size, background, borders, and connectors.'),
+                I18N::translate('It supports separate ancestor and descendant generation settings, a spouse toggle, module person-box formatting, per-person chart actions, XREF visibility rules, and validated style settings for card text, size, background, borders, connectors, and chart surface options.'),
                 I18N::translate('Card background styling can be set separately for male, female, unknown/other, and root person cards, while still allowing theme-default fallback for each category.'),
-                I18N::translate('In this version, "Include siblings" means siblings of the selected root person gathered from the root person’s parent-family relationships. Sibling spouses are deferred for future work.'),
+                I18N::translate('Sibling display is deferred for the coordinate-grid Hourglass layout.'),
                 I18N::translate('The built-in magnifying-glass fact popup is not reproduced yet. The configurable cards currently restore the chart/actions menu first.'),
             ],
         ];
@@ -1137,15 +1371,20 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     /**
      * @param array<string,mixed> $posted_settings
      */
-    private function normalizeGenerationSetting(array $posted_settings, string $key, int $default, int $minimum = 2): string
+    private function normalizeGenerationSetting(array $posted_settings, string $key, int $default, int $minimum = 2, int $maximum = 12): string
     {
         $value = $posted_settings[$key] ?? null;
 
         if (!is_string($value) || preg_match('/^-?\d+$/', $value) !== 1) {
-            return (string) $default;
+            return $this->clampGenerationValue($default, $minimum, $maximum);
         }
 
-        return (string) max($minimum, min(12, (int) $value));
+        return $this->clampGenerationValue((int) $value, $minimum, $maximum);
+    }
+
+    private function clampGenerationValue(int $value, int $minimum, int $maximum): string
+    {
+        return (string) max($minimum, min($maximum, $value));
     }
 
     /**
@@ -1327,6 +1566,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     {
         $variables = [];
         $wrapper_classes = ['ec-hourglass-configurable-scroll'];
+        $chart_background_custom = $this->validatedHexColor($settings['chart_background_custom'] ?? '');
         $male_card_background_custom = $this->validatedHexColor($settings['male_card_background_custom'] ?? '');
         $female_card_background_custom = $this->validatedHexColor($settings['female_card_background_custom'] ?? '');
         $unknown_card_background_custom = $this->validatedHexColor($settings['unknown_card_background_custom'] ?? '');
@@ -1360,6 +1600,11 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             default   => '260px',
         };
         $wrapper_classes[] = 'ec-has-card-size';
+
+        if (($settings['chart_background_mode'] ?? self::DEFAULTS['chart_background_mode']) === 'custom' && $chart_background_custom !== '') {
+            $variables['--ec-chart-background-custom'] = $chart_background_custom;
+            $custom_styling_active = true;
+        }
 
         $font_size = match ($settings['font_size']) {
             'small'  => '0.875rem',
@@ -1643,6 +1888,21 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     private function validatedHexColor(string $value): string
     {
         return preg_match('/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $value) === 1 ? strtolower($value) : '';
+    }
+
+    private function hexColorWithAlpha(string $value, string $alpha): string
+    {
+        $hex = $this->validatedHexColor($value);
+
+        if ($hex === '') {
+            return '';
+        }
+
+        if (strlen($hex) === 4) {
+            $hex = '#' . $hex[1] . $hex[1] . $hex[2] . $hex[2] . $hex[3] . $hex[3];
+        }
+
+        return $hex . $alpha;
     }
 
     private function moduleService(): ModuleService

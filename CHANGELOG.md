@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased
+
+- Current source tree tracks the `v0.3` coordinate-grid `Enhanced Hourglass` release candidate; public/stable release remains `0.2.1`.
+- Reworked module-side `Enhanced Hourglass` into a coordinate-grid layout with the root fixed in the middle, descendants rendered to the left, and ancestors rendered to the right.
+- Kept root spouses/partners as root-family context and did not add spouse ancestors unless that spouse is selected as the root.
+- Deferred sibling display in the coordinate-grid path and stopped showing descendant family labels.
+- Added branch-specific expand/collapse on the module-side `Enhanced Hourglass` path.
+- Split chart surface controls into:
+  - `chart_background_mode` (`Default` / `Custom`)
+  - `chart_background_custom`
+  - `chart_grid_lines` (`Off` / `Subtle` / `Visible`)
+- Set `Enhanced Hourglass` generation limits to:
+  - ancestors `1` to `4`
+  - descendants `1` to `3`
+- Kept default generation settings at:
+  - ancestors `2`
+  - descendants `2`
+- Removed the temporary `layout_debug=1` descendant allocation diagnostic output before release preparation.
+
 ## 0.2.1
 
 - Added Name display option: `Nickname + surname`.

@@ -9,25 +9,52 @@ declare(strict_types=1);
 $show_family_labels = count($families) > 1;
 
 ?>
-<div class="align-self-center ec-configurable-root-families">
-    <?php foreach ($families as $family) : ?>
-        <?php if (($family['children'] ?? []) !== []) : ?>
-            <div class="ec-configurable-root-family-group">
-                <?php if ($show_family_labels) : ?>
-                    <?php
-                    $spouse_name = is_array($family['spouses'][0] ?? null)
-                        ? (string) ($family['spouses'][0]['name'] ?? '')
-                        : '';
-                    $group_label = $spouse_name !== ''
-                        ? Fisharebest\Webtrees\I18N::translate('Children with %s', $spouse_name)
-                        : Fisharebest\Webtrees\I18N::translate('Children in family');
-                    ?>
-                    <div class="ec-configurable-root-family-label small text-body-secondary">
-                        <?= e($group_label) ?>
-                    </div>
-                <?php endif ?>
-                <?= $this->renderTemplate('enhanced-hourglass-configurable-children', ['children' => $family['children']]) ?>
+<?php foreach ($families as $family) : ?>
+    <?php
+    $children = $family['children'] ?? [];
+    $has_children = $children !== [];
+    $has_spouse_card = is_array($family['spouses'][0] ?? null);
+    ?>
+    <?php if ($has_children || $has_spouse_card) : ?>
+        <?php
+        $spouse_name = (string) ($family['spouse_name'] ?? '');
+        if ($spouse_name === '' && is_array($family['spouses'][0] ?? null)) {
+            $spouse_name = (string) ($family['spouses'][0]['name'] ?? '');
+        }
+        if ($has_children) {
+            $group_label = $spouse_name !== ''
+                ? Fisharebest\Webtrees\I18N::translate('Children with %s', $spouse_name)
+                : Fisharebest\Webtrees\I18N::translate('Children in family');
+        } else {
+            $group_label = $spouse_name !== ''
+                ? Fisharebest\Webtrees\I18N::translate('Family with %s', $spouse_name)
+                : Fisharebest\Webtrees\I18N::translate('Family');
+        }
+        ?>
+        <div class="ec-configurable-root-family-band">
+            <div class="ec-configurable-root-family-children-cell">
+                <div class="ec-configurable-root-family-group">
+                    <?php if ($show_family_labels || !$has_children) : ?>
+                        <div class="ec-configurable-root-family-header">
+                            <div class="ec-configurable-root-family-label small text-body-secondary">
+                                <?= e($group_label) ?>
+                            </div>
+                        </div>
+                    <?php endif ?>
+
+                    <?php if ($has_children) : ?>
+                        <?= $this->renderTemplate('enhanced-hourglass-configurable-children', ['children' => $children]) ?>
+                    <?php else : ?>
+                        <div class="ec-configurable-root-family-empty"></div>
+                    <?php endif ?>
+                </div>
             </div>
-        <?php endif ?>
-    <?php endforeach ?>
-</div>
+
+            <?php if ($has_spouse_card) : ?>
+                <div class="ec-configurable-root-family-spouse-cell">
+                    <?= $this->renderTemplate('enhanced-hourglass-configurable-person-box', ['card' => $family['spouses'][0]]) ?>
+                </div>
+            <?php endif ?>
+        </div>
+    <?php endif ?>
+<?php endforeach ?>

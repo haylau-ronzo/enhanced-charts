@@ -2,7 +2,9 @@
 
 Enhanced Charts is a third-party webtrees `2.2.6` module that adds a configurable tree home-page block named `Enhanced Charts`.
 
-Version `0.2.1` provides the public `Enhanced Hourglass` release for the `Enhanced Charts` module.
+Public/stable release is currently `0.2.1`.
+
+This source tree now tracks the `v0.3` coordinate-grid `Enhanced Hourglass` release candidate.
 
 It does not modify webtrees core files.
 
@@ -14,9 +16,9 @@ It does not modify webtrees core files.
 
 The module includes a lightweight runtime compatibility check. If the current webtrees version is outside the supported `2.2.x` range, the module will not crash. Instead, it will show an admin-visible compatibility warning and keep public output safe.
 
-## Included in `0.2.1`
+## Current Source State
 
-This public release provides one module-side chart mode: `Enhanced Hourglass`.
+The current source tree provides one module-side chart mode: `Enhanced Hourglass`.
 
 - tree home-page block: `Enhanced Charts`
 - public chart mode:
@@ -24,8 +26,9 @@ This public release provides one module-side chart mode: `Enhanced Hourglass`.
 - configurable root individual
 - configurable ancestor and descendant generation counts
 - configurable spouse inclusion
-- configurable root-sibling inclusion for `Enhanced Hourglass`
 - configurable per-person chart/action menus for `Enhanced Hourglass`
+- configurable branch-specific expand/collapse for `Enhanced Hourglass`
+- configurable chart surface background and grid-line settings for `Enhanced Hourglass`
 - configurable sex/root-specific card background colours for `Enhanced Hourglass`
 - optional developer diagnostics showing saved settings, renderer path, final parameter mapping, and validated style variables
 
@@ -34,15 +37,24 @@ This public release provides one module-side chart mode: `Enhanced Hourglass`.
 `Enhanced Hourglass`:
 
 - renders module-side
-- preserves the built-in Hourglass structural baseline and connector classes
+- uses a coordinate-grid layout while preserving the built-in Hourglass structural baseline and connector classes
+- keeps the selected root person fixed in the middle
+- places descendants to the left and ancestors to the right
+- shows root spouses/partners as root-family context
+- does not show spouse ancestors unless that spouse is selected as the root
+- does not show siblings in the current coordinate-grid release-candidate path
+- does not show descendant family labels
+- supports branch-specific expand/collapse
 - applies:
   - `ancestor_generations`
   - `descendant_generations`
-  - `include_siblings`
   - `name_display`
   - `date_display`
   - `photo_display`
   - `show_person_actions`
+  - `chart_background_mode`
+  - `chart_background_custom`
+  - `chart_grid_lines`
   - `text_alignment`
   - `card_vertical_alignment`
   - `card_size`
@@ -55,14 +67,20 @@ This public release provides one module-side chart mode: `Enhanced Hourglass`.
   - `border_thickness`
   - `connector_colour`
   - `connector_thickness`
+- caps:
+  - ancestors `1` to `4`
+  - descendants `1` to `3`
+- defaults:
+  - ancestors `2`
+  - descendants `2`
 - has higher update risk because it forks a small webtrees `2.2.6` Hourglass template subset
 
 ## Current limitations
 
 - Historical/internal built-in Hourglass wrapper code still uses one shared generation count for ancestors and descendants, but it is not part of the public 0.2.1 release scope.
-- `Enhanced Hourglass` currently gathers siblings only for the selected root person from parent-family relationships; sibling spouses remain future work
+- sibling display remains deferred in the current coordinate-grid `Enhanced Hourglass` path
 - Earlier built-in wrapper experiments remain historical/internal and are not part of the public `0.2.1` release scope
-- `Enhanced Hourglass` uses module-side ancestor expansion rather than the built-in AJAX branch-expansion path
+- `Enhanced Hourglass` uses module-side branch expansion rather than the built-in AJAX branch-expansion path
 - `Enhanced Hourglass` restores the chart/actions menu but not the built-in magnifying-glass fact popup yet
 - privacy-safe webtrees labels such as `Private` remain in effect for hidden records
 
