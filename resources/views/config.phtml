@@ -20,7 +20,9 @@ use Fisharebest\Webtrees\Tree;
  * @var array<string,string> $boolean_options
  * @var array<string,string> $person_box_options
  * @var array<string,string> $name_display_options
+ * @var array<string,string> $nickname_display_options
  * @var array<string,string> $date_display_options
+ * @var array<string,string> $short_date_separator_options
  * @var array<string,string> $photo_display_options
  * @var array<string,string> $show_person_actions_options
  * @var array<string,string> $show_xref_options
@@ -56,7 +58,9 @@ $field_labels = [
     'include_siblings'       => I18N::translate('Include siblings'),
     'person_box_mode'        => I18N::translate('Person-box display mode'),
     'name_display'           => I18N::translate('Name display'),
+    'nickname_display'       => I18N::translate('Nickname display'),
     'date_display'           => I18N::translate('Date display'),
+    'short_date_separator'   => I18N::translate('Short numeric date separator'),
     'photo_display'          => I18N::translate('Photo display'),
     'show_person_actions'    => I18N::translate('Person actions'),
     'show_xref'              => I18N::translate('Show record ID'),
@@ -246,6 +250,23 @@ $render_color_inputs = static function (string $name, string $value, string $pla
     </div>
 </div>
 
+<div class="row mb-3" data-enhanced-field="nickname_display">
+    <label class="col-sm-3 col-form-label" for="nickname-display">
+        <?= I18N::translate('Nickname display') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Applies only to Enhanced Charts card-name formatting. Use webtrees default leaves full display names unchanged. Quotation marks are added only when this module formats a nickname itself or finds a separate nickname value for the primary name.')) ?>"
+            aria-label="<?= e(I18N::translate('Applies only to Enhanced Charts card-name formatting. Use webtrees default leaves full display names unchanged. Quotation marks are added only when this module formats a nickname itself or finds a separate nickname value for the primary name.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'nickname_display', 'id' => 'nickname-display', 'selected' => $settings['nickname_display'], 'options' => $nickname_display_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
 <div class="row mb-3" data-enhanced-field="date_display">
     <label class="col-sm-3 col-form-label" for="date-display">
         <?= I18N::translate('Date display') ?>
@@ -259,6 +280,23 @@ $render_color_inputs = static function (string $name, string $value, string $pla
     </label>
     <div class="col-sm-9">
         <?= view('components/select', ['name' => 'date_display', 'id' => 'date-display', 'selected' => $settings['date_display'], 'options' => $date_display_options]) ?>
+        <div class="form-text" data-enhanced-status></div>
+    </div>
+</div>
+
+<div class="row mb-3" data-enhanced-field="short_date_separator">
+    <label class="col-sm-3 col-form-label" for="short-date-separator">
+        <?= I18N::translate('Short numeric date separator') ?>
+        <span
+            class="ms-1 d-inline-flex align-items-center text-body-secondary"
+            title="<?= e(I18N::translate('Applies only to Enhanced Charts short numeric date output in chart cards.')) ?>"
+            aria-label="<?= e(I18N::translate('Applies only to Enhanced Charts short numeric date output in chart cards.')) ?>"
+        >
+            <?= view('icons/information') ?>
+        </span>
+    </label>
+    <div class="col-sm-9">
+        <?= view('components/select', ['name' => 'short_date_separator', 'id' => 'short-date-separator', 'selected' => $settings['short_date_separator'], 'options' => $short_date_separator_options]) ?>
         <div class="form-text" data-enhanced-status></div>
     </div>
 </div>

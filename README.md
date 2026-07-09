@@ -2,7 +2,7 @@
 
 Enhanced Charts is a third-party webtrees `2.2.6` module that adds a configurable tree home-page block named `Enhanced Charts`.
 
-Public/stable release is currently `0.3.0`.
+Public/stable release is currently `0.3.1`.
 
 It does not modify webtrees core files.
 
@@ -14,7 +14,7 @@ It does not modify webtrees core files.
 
 The module includes a lightweight runtime compatibility check. If the current webtrees version is outside the supported `2.2.x` range, the module will not crash. Instead, it will show an admin-visible compatibility warning and keep public output safe.
 
-## Included in `0.3.0`
+## Included in `0.3.1`
 
 This release provides one module-side chart mode: `Enhanced Hourglass`.
 
@@ -97,6 +97,14 @@ This release provides one module-side chart mode: `Enhanced Hourglass`.
 3. Confirm the module appears in the module list as `Enhanced Charts`.
 4. Add the `Enhanced Charts` block to a tree home page.
 
+## Translation
+
+The module uses webtrees `I18N::translate(...)` wrappers for module-owned UI text.
+
+Add gettext translation files under `resources/lang/` using the normal webtrees custom-module pattern, for example `resources/lang/de.po`.
+
+The included `resources/lang/en.po` file is a minimal starter catalog header for this module.
+
 ## Documentation
 
 These files are retained as technical reference notes for the source distribution.
@@ -108,4 +116,12 @@ These files are retained as technical reference notes for the source distributio
 
 ## Packaging
 
-Create the public release archive so it contains a top-level `enhanced-charts/` folder, not loose module files.
+Create the public release archive from the staged `build/enhanced-charts/` folder so it contains a top-level `enhanced-charts/` folder, not loose module files.
+
+On Windows, use:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build\package-release.ps1
+```
+
+This script refreshes `build/enhanced-charts/` from the current repo contents, then creates `enhanced-charts-<version>.zip` with ZIP entry names forced to forward slashes `/` for Linux/webtrees compatibility.

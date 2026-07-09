@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 - 2026-07-09
+
+- Added a nickname display option to show nicknames in quotation marks while keeping the existing default behaviour.
+- Added a short numeric date separator option for configurable chart cards: slash (`/`) or hyphen (`-`).
+- Added module translation support for `resources/lang/*.po` files using the normal webtrees custom-module translation hook.
+- Changed nickname-based chart-card formatting to prefer public-safe webtrees name data so signed-out visitors can see the same visible nickname form without exposing hidden/private nickname facts.
+- Added a Windows release packaging script that refreshes the staged module folder and writes Linux-compatible ZIP entry names using forward slashes.
+
 ## 0.3.0 - 2026-07-08
 
 - Reworked module-side `Enhanced Hourglass` into a coordinate-grid layout with the root fixed in the middle, descendants rendered to the left, and ancestors rendered to the right.

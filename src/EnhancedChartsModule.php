@@ -7,6 +7,7 @@ namespace EnhancedCharts;
 use EnhancedCharts\Renderer\EnhancedHourglassRenderer;
 use EnhancedCharts\Renderer\PersonBoxFormatter;
 use EnhancedCharts\Renderer\WebtreesHourglassLayoutRenderer;
+use Fisharebest\Localization\Translation;
 use Fisharebest\Webtrees\Auth;
 use Fisharebest\Webtrees\DB;
 use Fisharebest\Webtrees\I18N;
@@ -33,10 +34,12 @@ use function array_merge;
 use function array_unique;
 use function array_values;
 use function count;
+use function explode;
 use function extract;
 use function implode;
 use function in_array;
 use function is_array;
+use function is_file;
 use function json_encode;
 use function ob_get_clean;
 use function ob_start;
@@ -53,7 +56,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     use ModuleBlockTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '0.3.0';
+    private const VERSION = '0.3.1';
     private const TESTED_WEBTREES_VERSION = '2.2.6';
     private const SUPPORTED_WEBTREES_SERIES = '2.2.x';
 
@@ -67,7 +70,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         'include_siblings'        => '0',
         'person_box_mode'         => 'standard',
         'name_display'            => 'full_name',
+        'nickname_display'        => 'webtrees_default',
         'date_display'            => 'years_only',
+        'short_date_separator'    => 'slash',
         'photo_display'           => 'none',
         'show_person_actions'     => 'chart_menu',
         'show_xref'               => 'never',
@@ -103,7 +108,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         'include_siblings'       => 'Include siblings',
         'person_box_mode'        => 'Person-box display mode',
         'name_display'           => 'Name display',
+        'nickname_display'       => 'Nickname display',
         'date_display'           => 'Date display',
+        'short_date_separator'   => 'Short numeric date separator',
         'photo_display'          => 'Photo display',
         'show_person_actions'    => 'Person actions',
         'show_xref'              => 'Show record ID',
@@ -168,6 +175,26 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     public function resourcesFolder(): string
     {
         return $this->module_dir . '/resources/';
+    }
+
+    public function customTranslations(string $language): array
+    {
+        $candidates = [$language];
+        $base_language = explode('-', $language)[0];
+
+        if ($base_language !== $language && $base_language !== '') {
+            $candidates[] = $base_language;
+        }
+
+        foreach ($candidates as $candidate) {
+            $po_file = $this->resourcesFolder() . 'lang/' . $candidate . '.po';
+
+            if (is_file($po_file)) {
+                return (new Translation($po_file))->asArray();
+            }
+        }
+
+        return [];
     }
 
     public function isTreeBlock(): bool
@@ -286,7 +313,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'boolean_options'        => $this->booleanOptions(),
             'person_box_options'     => $this->personBoxOptions(),
             'name_display_options'   => $this->nameDisplayOptions(),
+            'nickname_display_options' => $this->nicknameDisplayOptions(),
             'date_display_options'   => $this->dateDisplayOptions(),
+            'short_date_separator_options' => $this->shortDateSeparatorOptions(),
             'photo_display_options'  => $this->photoDisplayOptions(),
             'show_person_actions_options' => $this->showPersonActionsOptions(),
             'show_xref_options'      => $this->showXrefOptions(),
@@ -351,7 +380,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'include_siblings'       => $this->normalizeBooleanPostedSetting($posted_settings, 'include_siblings', $current['include_siblings']),
             'person_box_mode'        => $this->normalizeEnumSetting($posted_settings, 'person_box_mode', array_keys($this->personBoxOptions()), $current['person_box_mode']),
             'name_display'           => $this->normalizeEnumSetting($posted_settings, 'name_display', array_keys($this->nameDisplayOptions()), $current['name_display']),
+            'nickname_display'       => $this->normalizeEnumSetting($posted_settings, 'nickname_display', array_keys($this->nicknameDisplayOptions()), $current['nickname_display']),
             'date_display'           => $this->normalizeEnumSetting($posted_settings, 'date_display', array_keys($this->dateDisplayOptions()), $current['date_display']),
+            'short_date_separator'   => $this->normalizeEnumSetting($posted_settings, 'short_date_separator', array_keys($this->shortDateSeparatorOptions()), $current['short_date_separator']),
             'photo_display'          => $this->normalizeEnumSetting($posted_settings, 'photo_display', array_keys($this->photoDisplayOptions()), $current['photo_display']),
             'show_person_actions'    => $this->normalizeEnumSetting($posted_settings, 'show_person_actions', array_keys($this->showPersonActionsOptions()), $current['show_person_actions']),
             'show_xref'              => $this->normalizeEnumSetting($posted_settings, 'show_xref', array_keys($this->showXrefOptions()), $current['show_xref']),
@@ -1086,6 +1117,14 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
         ];
     }
 
+    private function nicknameDisplayOptions(): array
+    {
+        return [
+            'webtrees_default' => I18N::translate('Use webtrees default'),
+            'quoted'           => I18N::translate('Show nicknames in quotation marks'),
+        ];
+    }
+
     private function dateDisplayOptions(): array
     {
         return [
@@ -1094,6 +1133,14 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'short_dates'     => I18N::translate('Short dates'),
             'full_dates'      => I18N::translate('Full dates'),
             'lifespan_range'  => I18N::translate('Lifespan range'),
+        ];
+    }
+
+    private function shortDateSeparatorOptions(): array
+    {
+        return [
+            'slash'  => I18N::translate('Slash (/)'),
+            'hyphen' => I18N::translate('Hyphen (-)'),
         ];
     }
 
@@ -1252,7 +1299,9 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'include_spouses',
                 'person_box_mode',
                 'name_display',
+                'nickname_display',
                 'date_display',
+                'short_date_separator',
                 'photo_display',
                 'show_person_actions',
                 'show_xref',

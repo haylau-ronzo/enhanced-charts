@@ -18,8 +18,11 @@ use function function_exists;
 use function is_string;
 use function mb_substr;
 use function preg_match;
+use function preg_quote;
+use function preg_replace;
 use function preg_split;
 use function sprintf;
+use function str_contains;
 use function str_replace;
 use function strip_tags;
 use function strtolower;
@@ -45,7 +48,11 @@ final class PersonBoxFormatter
         $photo_html  = $this->photoHtml($individual, $settings['photo_display'] ?? 'none');
         $detail_rows = [];
 
-        $dates_html = $this->datesHtml($individual, $settings['date_display'] ?? 'years_only');
+        $dates_html = $this->datesHtml(
+            $individual,
+            $settings['date_display'] ?? 'years_only',
+            $settings['short_date_separator'] ?? 'slash'
+        );
 
         if ($dates_html !== '') {
             $detail_rows[] = $dates_html;
@@ -55,7 +62,11 @@ final class PersonBoxFormatter
             'xref'              => $individual->xref(),
             'url'               => $individual->url(),
             'tree_name'         => $individual->tree()->name(),
-            'name'              => $this->formatName($individual, $settings['name_display'] ?? 'full_name'),
+            'name'              => $this->formatName(
+                $individual,
+                $settings['name_display'] ?? 'full_name',
+                $settings['nickname_display'] ?? 'webtrees_default'
+            ),
             'mode'              => $mode,
             'is_root'           => $is_root,
             'sex'               => strtolower($individual->sex()),
@@ -81,7 +92,7 @@ final class PersonBoxFormatter
         };
     }
 
-    private function formatName(Individual $individual, string $name_display): string
+    private function formatName(Individual $individual, string $name_display, string $nickname_display): string
     {
         $names = $individual->getAllNames();
         $name  = $names[$individual->getPrimaryName()] ?? null;
@@ -95,28 +106,47 @@ final class PersonBoxFormatter
 
         return match ($name_display) {
             'given_surname'    => $this->joinNameParts([$given, $surname]),
-            'preferred_surname' => $this->preferredNameWithSurname($name, $surname, $individual),
+            'preferred_surname' => $this->preferredNameWithSurname($name, $surname, $individual, $nickname_display),
             'initials_surname' => $this->joinNameParts([$this->initials($given), $surname]),
             'surname_first'    => $surname !== '' && $given !== '' ? $surname . ', ' . $given : $this->joinNameParts([$surname, $given]),
-            default            => trim(strip_tags((string) ($name['full'] ?? $individual->fullName()))),
+            default            => $nickname_display === 'quoted'
+                ? $this->formatFullNameWithQuotedNickname($individual, $name)
+                : trim(strip_tags((string) ($name['full'] ?? $individual->fullName()))),
         };
     }
 
     /**
      * @param array<string,mixed> $name
      */
-    private function preferredNameWithSurname(array $name, string $surname, Individual $individual): string
+    private function preferredNameWithSurname(array $name, string $surname, Individual $individual, string $nickname_display): string
     {
         $given     = trim((string) ($name['givn'] ?? ''));
-        $preferred = $this->nicknameFromFact($individual);
+        $preferred = $this->nicknameFromName($name, $individual);
 
         if ($preferred === '') {
             $preferred = $this->firstGivenName($given);
+        } elseif ($nickname_display === 'quoted') {
+            $preferred = $this->quotedNickname($preferred);
         }
 
         $display = $this->joinNameParts([$preferred, $surname]);
 
         return $display !== '' ? $display : trim(strip_tags($individual->fullName()));
+    }
+
+    /**
+     * @param array<string,mixed> $name
+     */
+    private function formatFullNameWithQuotedNickname(Individual $individual, array $name): string
+    {
+        $display  = trim(strip_tags((string) ($name['full'] ?? $individual->fullName())));
+        $nickname = $this->nicknameFromName($name, $individual);
+
+        if ($display === '' || $nickname === '') {
+            return $display;
+        }
+
+        return $this->quoteNicknameInDisplay($display, $nickname);
     }
 
     private function cleanPreferredName(string $preferred): string
@@ -125,6 +155,28 @@ final class PersonBoxFormatter
         $preferred = trim(str_replace(['"', "'"], '', $preferred));
 
         return $preferred;
+    }
+
+    /**
+     * @param array<string,mixed> $name
+     */
+    private function nicknameFromName(array $name, Individual $individual): string
+    {
+        foreach (['nick', 'nickname'] as $key) {
+            $nickname = $name[$key] ?? null;
+
+            if (is_string($nickname) && trim($nickname) !== '') {
+                return $this->cleanPreferredName($nickname);
+            }
+        }
+
+        $display = trim(strip_tags((string) ($name['full'] ?? '')));
+
+        if ($display !== '' && preg_match('/"([^"]+)"/u', $display, $match) === 1) {
+            return $this->cleanPreferredName($match[1]);
+        }
+
+        return $this->nicknameFromFact($individual);
     }
 
     private function nicknameFromFact(Individual $individual): string
@@ -142,6 +194,25 @@ final class PersonBoxFormatter
         }
 
         return $this->cleanPreferredName($nickname_fact->value());
+    }
+
+    private function quotedNickname(string $nickname): string
+    {
+        return '"' . $nickname . '"';
+    }
+
+    private function quoteNicknameInDisplay(string $display, string $nickname): string
+    {
+        $quoted_nickname = $this->quotedNickname($nickname);
+
+        if (str_contains($display, $quoted_nickname)) {
+            return $display;
+        }
+
+        $pattern = '/(?<!["\'])' . preg_quote($nickname, '/') . '(?!["\'])/u';
+        $result  = preg_replace($pattern, $quoted_nickname, $display, 1, $count);
+
+        return is_string($result) && $count > 0 ? $result : $display;
     }
 
     private function firstGivenName(string $given): string
@@ -218,11 +289,11 @@ final class PersonBoxFormatter
         ]);
     }
 
-    private function datesHtml(Individual $individual, string $date_display): string
+    private function datesHtml(Individual $individual, string $date_display, string $short_date_separator): string
     {
         return match ($date_display) {
             'none'           => '',
-            'short_dates'    => $this->shortDatesHtml($individual),
+            'short_dates'    => $this->shortDatesHtml($individual, $short_date_separator),
             'full_dates'     => $this->fullDatesHtml($individual),
             'lifespan_range' => $individual->lifespan(),
             default          => e($this->yearRange($individual)),
@@ -246,14 +317,14 @@ final class PersonBoxFormatter
         return implode('<br>', $rows);
     }
 
-    private function shortDatesHtml(Individual $individual): string
+    private function shortDatesHtml(Individual $individual, string $short_date_separator): string
     {
         $rows  = [];
         $birth = $individual->getBirthDate();
         $death = $individual->getDeathDate();
 
-        $birth_display = $this->shortDateValue($birth);
-        $death_display = $this->shortDateValue($death);
+        $birth_display = $this->shortDateValue($birth, $short_date_separator);
+        $death_display = $this->shortDateValue($death, $short_date_separator);
 
         if ($birth_display !== '') {
             $rows[] = sprintf('%s: %s', e(I18N::translate('Born')), e($birth_display));
@@ -266,7 +337,7 @@ final class PersonBoxFormatter
         return implode('<br>', $rows);
     }
 
-    private function shortDateValue(Date $date): string
+    private function shortDateValue(Date $date, string $short_date_separator): string
     {
         if ($date->display() === '') {
             return '';
@@ -275,7 +346,9 @@ final class PersonBoxFormatter
         $minimum_date = $date->minimumDate();
 
         if ($minimum_date->year > 0 && $minimum_date->month > 0 && $minimum_date->day > 0) {
-            return sprintf('%02d/%02d/%04d', $minimum_date->day, $minimum_date->month, $minimum_date->year);
+            $separator = $short_date_separator === 'hyphen' ? '-' : '/';
+
+            return sprintf('%02d%s%02d%s%04d', $minimum_date->day, $separator, $minimum_date->month, $separator, $minimum_date->year);
         }
 
         return strip_tags($date->display());
