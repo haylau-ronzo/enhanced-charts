@@ -2,7 +2,7 @@
 
 Enhanced Charts is a third-party webtrees `2.2.6` module that adds a configurable tree home-page block named `Enhanced Charts`.
 
-Public/stable release is currently `0.3.1`.
+Public/stable release is currently `0.3.2`.
 
 It does not modify webtrees core files.
 
@@ -14,7 +14,9 @@ It does not modify webtrees core files.
 
 The module includes a lightweight runtime compatibility check. If the current webtrees version is outside the supported `2.2.x` range, the module will not crash. Instead, it will show an admin-visible compatibility warning and keep public output safe.
 
-## Included in `0.3.1`
+## Included in `0.3.2`
+
+Version `0.3.2` fixes double-escaping of formatted individual names, including apostrophes and HTML entities in chart labels, root headings, photo alt text and related display contexts. Safe HTML escaping is preserved.
 
 This release provides one module-side chart mode: `Enhanced Hourglass`.
 

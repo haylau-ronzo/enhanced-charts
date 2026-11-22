@@ -98,7 +98,7 @@ final class PersonBoxFormatter
         $name  = $names[$individual->getPrimaryName()] ?? null;
 
         if (!is_array($name)) {
-            return trim(strip_tags($individual->fullName()));
+            return NameText::fromHtml($individual->fullName());
         }
 
         $given   = trim((string) ($name['givn'] ?? ''));
@@ -111,7 +111,7 @@ final class PersonBoxFormatter
             'surname_first'    => $surname !== '' && $given !== '' ? $surname . ', ' . $given : $this->joinNameParts([$surname, $given]),
             default            => $nickname_display === 'quoted'
                 ? $this->formatFullNameWithQuotedNickname($individual, $name)
-                : trim(strip_tags((string) ($name['full'] ?? $individual->fullName()))),
+                : NameText::fromHtml((string) ($name['full'] ?? $individual->fullName())),
         };
     }
 
@@ -131,7 +131,7 @@ final class PersonBoxFormatter
 
         $display = $this->joinNameParts([$preferred, $surname]);
 
-        return $display !== '' ? $display : trim(strip_tags($individual->fullName()));
+        return $display !== '' ? $display : NameText::fromHtml($individual->fullName());
     }
 
     /**
@@ -139,7 +139,7 @@ final class PersonBoxFormatter
      */
     private function formatFullNameWithQuotedNickname(Individual $individual, array $name): string
     {
-        $display  = trim(strip_tags((string) ($name['full'] ?? $individual->fullName())));
+        $display  = NameText::fromHtml((string) ($name['full'] ?? $individual->fullName()));
         $nickname = $this->nicknameFromName($name, $individual);
 
         if ($display === '' || $nickname === '') {
@@ -151,7 +151,7 @@ final class PersonBoxFormatter
 
     private function cleanPreferredName(string $preferred): string
     {
-        $preferred = trim(strip_tags($preferred));
+        $preferred = trim($preferred);
         $preferred = trim(str_replace(['"', "'"], '', $preferred));
 
         return $preferred;
@@ -170,7 +170,7 @@ final class PersonBoxFormatter
             }
         }
 
-        $display = trim(strip_tags((string) ($name['full'] ?? '')));
+        $display = NameText::fromHtml((string) ($name['full'] ?? ''));
 
         if ($display !== '' && preg_match('/"([^"]+)"/u', $display, $match) === 1) {
             return $this->cleanPreferredName($match[1]);
@@ -275,7 +275,7 @@ final class PersonBoxFormatter
         if ($photo_display === 'thumbnail_with_placeholders') {
             return $individual->displayImage(72, 72, 'crop', [
                 'class' => 'ec-person-photo',
-                'alt'   => trim(strip_tags($individual->fullName())),
+                'alt'   => NameText::fromHtml($individual->fullName()),
             ]);
         }
 
@@ -285,7 +285,7 @@ final class PersonBoxFormatter
 
         return $individual->displayImage(72, 72, 'crop', [
             'class' => 'ec-person-photo',
-            'alt'   => trim(strip_tags($individual->fullName())),
+            'alt'   => NameText::fromHtml($individual->fullName()),
         ]);
     }
 

@@ -17,8 +17,6 @@ use function count;
 use function in_array;
 use function intdiv;
 use function max;
-use function strip_tags;
-use function trim;
 
 final class WebtreesHourglassLayoutRenderer
 {
@@ -181,7 +179,7 @@ final class WebtreesHourglassLayoutRenderer
             $spouse_cards = [];
             $spouse       = $family->spouse($root);
             $spouse_name  = $spouse instanceof Individual && $spouse->canShow()
-                ? trim(strip_tags($spouse->fullName()))
+                ? NameText::fromHtml($spouse->fullName())
                 : '';
 
             if ($include_spouses) {

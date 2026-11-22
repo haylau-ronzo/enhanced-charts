@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2 - 2026-11-22
+
+- Fixed incorrect rendering of apostrophes and HTML entities in individual names caused by double-escaping webtrees formatted names.
+- Fixed related name rendering in chart labels, root headings, photo alt text, family labels and diagnostics while preserving safe HTML escaping and nickname quotation marks.
+
 ## 0.3.1 - 2026-07-09
 
 - Added a nickname display option to show nicknames in quotation marks while keeping the existing default behaviour.

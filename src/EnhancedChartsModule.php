@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace EnhancedCharts;
 
 use EnhancedCharts\Renderer\EnhancedHourglassRenderer;
+use EnhancedCharts\Renderer\NameText;
 use EnhancedCharts\Renderer\PersonBoxFormatter;
 use EnhancedCharts\Renderer\WebtreesHourglassLayoutRenderer;
 use Fisharebest\Localization\Translation;
@@ -34,6 +35,7 @@ use function array_merge;
 use function array_unique;
 use function array_values;
 use function count;
+use function e;
 use function explode;
 use function extract;
 use function implode;
@@ -56,7 +58,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
     use ModuleBlockTrait;
     use ModuleCustomTrait;
 
-    private const VERSION = '0.3.1';
+    private const VERSION = '0.3.2';
     private const TESTED_WEBTREES_VERSION = '2.2.6';
     private const SUPPORTED_WEBTREES_SERIES = '2.2.x';
 
@@ -671,7 +673,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'saved_root_xref_raw'      => $settings['root_xref'],
                 'resolved_root_xref'       => $settings['root_xref'],
                 'resolved_individual_xref' => $individual->xref(),
-                'resolved_individual_name' => strip_tags($individual->fullName()),
+                'resolved_individual_name' => NameText::fromHtml($individual->fullName()),
                 'chart_type'               => $settings['chart_type'],
                 'saved_settings'           => $settings,
                 'chart_parameters'         => $parameters,
@@ -789,7 +791,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
                 'saved_root_xref_raw'            => $settings['root_xref'],
                 'resolved_root_xref'             => $settings['root_xref'],
                 'resolved_individual_xref'       => $individual->xref(),
-                'resolved_individual_name'       => strip_tags($individual->fullName()),
+                'resolved_individual_name'       => NameText::fromHtml($individual->fullName()),
                 'chart_type'                     => $settings['chart_type'],
                 'saved_settings'                 => $settings,
                 'chart_parameters'               => $parameters,
@@ -1063,7 +1065,8 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
 
         return match ($heading_mode) {
             'none'                => '',
-            'chart_name_and_root' => I18N::translate('%s for %s', $chart_name, strip_tags($individual->fullName())),
+            // webtrees modules/block-template outputs the title as HTML.
+            'chart_name_and_root' => e(I18N::translate('%s for %s', $chart_name, NameText::fromHtml($individual->fullName()))),
             default               => $chart_name,
         };
     }
@@ -1522,7 +1525,7 @@ final class EnhancedChartsModule extends AbstractModule implements ModuleBlockIn
             'saved_root_xref_raw'      => $settings['root_xref'],
             'resolved_root_xref'       => $settings['root_xref'],
             'resolved_individual_xref' => $individual->xref(),
-            'resolved_individual_name' => strip_tags($individual->fullName()),
+            'resolved_individual_name' => NameText::fromHtml($individual->fullName()),
             'chart_type'               => $settings['chart_type'],
             'saved_settings'           => $settings,
             'chart_parameters'         => $parameters,
